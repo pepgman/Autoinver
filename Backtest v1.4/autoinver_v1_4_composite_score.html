@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AutoInver v1.4 — Score Compuesto de Entrada</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:      #07090d;
+  --bg2:     #0d1117;
+  --bg3:     #131923;
+  --bg4:     #1a2232;
+  --b1:      #1e2d40;
+  --b2:      #243550;
+  --t1:      #e8f0fe;
+  --t2:      #8ba3c4;
+  --t3:      #4a6080;
+  --t4:      #243040;
+  --G:       #00f5c4;
+  --Gd:      rgba(0,245,196,.10);
+  --Gs:      rgba(0,245,196,.25);
+  --R:       #ff4060;
+  --Rd:      rgba(255,64,96,.10);
+  --A:       #ffb020;
+  --Ad:      rgba(255,176,32,.10);
+  --B:       #4da6ff;
+  --Bd:      rgba(77,166,255,.10);
+  --P:       #a78bfa;
+  --Pd:      rgba(167,139,250,.10);
+  --mono:    'JetBrains Mono', monospace;
+  --sans:    'Space Grotesk', sans-serif;
+  --r:       8px;
+  --r2:      12px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--t1); font-family: var(--sans); min-height: 100vh; font-size: 14px; }
+
+/* ── HEADER ── */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 28px; border-bottom: 1px solid var(--b1);
+  position: sticky; top: 0; z-index: 200; background: var(--bg);
+  backdrop-filter: blur(8px);
+}
+.logo { font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: .12em; color: var(--G); }
+.logo em { color: var(--t3); font-style: normal; font-weight: 400; }
+.hinfo { display: flex; align-items: center; gap: 20px; font-family: var(--mono); font-size: 10px; color: var(--t3); }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+.dot.idle  { background: var(--t3); }
+.dot.load  { background: var(--A); animation: blink .7s infinite; }
+.dot.run   { background: var(--G); animation: blink 1.4s infinite; }
+.dot.done  { background: var(--B); }
+.dot.err   { background: var(--R); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.15} }
+
+/* ── NAV ── */
+nav { display: flex; border-bottom: 1px solid var(--b1); }
+.ntab {
+  flex: 1; padding: 12px; text-align: center;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+  color: var(--t3); border-bottom: 2px solid transparent;
+  cursor: pointer; transition: all .2s; text-transform: uppercase;
+}
+.ntab.on  { color: var(--G); border-bottom-color: var(--G); }
+.ntab.was { color: var(--t2); border-bottom-color: var(--b2); }
+
+/* ── LAYOUT ── */
+.wrap { padding: 24px 28px; max-width: 1500px; margin: 0 auto; }
+.sec { margin-bottom: 24px; }
+.lbl {
+  font-family: var(--mono); font-size: 9px; letter-spacing: .15em;
+  color: var(--t3); text-transform: uppercase; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.lbl::after { content:''; flex:1; height:1px; background: var(--b1); }
+
+/* ── CARDS ── */
+.card  { background: var(--bg2); border: 1px solid var(--b1); border-radius: var(--r2); padding: 18px; }
+.card2 { background: var(--bg2); border: 1px solid var(--b1); border-radius: var(--r);  padding: 13px 15px; }
+
+/* ── FORMS ── */
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px,1fr)); gap: 12px; }
+.fg    { display: flex; flex-direction: column; gap: 5px; }
+.fl    { font-family: var(--mono); font-size: 9px; letter-spacing: .06em; color: var(--t2); }
+.fi    {
+  background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r);
+  padding: 9px 12px; color: var(--t1); font-family: var(--mono); font-size: 12px;
+  outline: none; width: 100%; transition: border .2s;
+}
+.fi:focus  { border-color: var(--G); }
+.fi[readonly] { opacity: .4; cursor: default; }
+
+/* ── PILLS ── */
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill {
+  padding: 7px 16px; border-radius: 20px; border: 1px solid var(--b2);
+  font-family: var(--mono); font-size: 10px; color: var(--t2);
+  cursor: pointer; transition: all .15s;
+}
+.pill:hover { border-color: var(--B); color: var(--B); }
+.pill.on    { background: var(--Bd); border-color: var(--B); color: var(--B); }
+.pill.on-g  { background: var(--Gd); border-color: var(--G); color: var(--G); }
+
+/* ── BUTTONS ── */
+.btn { padding: 9px 18px; border-radius: var(--r); border: none; cursor: pointer; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .04em; transition: all .15s; }
+.b-g { background: var(--G);  color: #000; } .b-g:hover { filter: brightness(1.1); } .b-g:disabled { opacity: .3; cursor: not-allowed; }
+.b-o { background: transparent; color: var(--t2); border: 1px solid var(--b2); } .b-o:hover { border-color: var(--t1); color: var(--t1); }
+.b-r { background: transparent; color: var(--R); border: 1px solid rgba(255,64,96,.4); } .b-r:hover { background: var(--Rd); }
+.b-a { background: transparent; color: var(--A); border: 1px solid rgba(255,176,32,.4); } .b-a:hover { background: var(--Ad); }
+.b-b { background: transparent; color: var(--B); border: 1px solid rgba(77,166,255,.4); } .b-b:hover { background: var(--Bd); }
+.fr  { display: flex; justify-content: flex-end; gap: 8px; }
+.frow{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ── UNIVERSE CHIPS ── */
+.ugrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px,1fr)); gap: 6px; margin-bottom: 10px; }
+.chip { background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r); padding: 8px 9px; cursor: pointer; transition: all .15s; text-align: center; }
+.chip:hover { border-color: var(--B); }
+.chip.on { background: var(--Gd); border-color: var(--G); }
+.chip .ct { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--t1); }
+.chip .cn { font-size: 9px; color: var(--t3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .cs { font-size: 9px; color: var(--A); font-family: var(--mono); margin-top: 2px; }
+.chip.on .cs { color: var(--G); }
+
+/* ── METRICS ROW ── */
+.mrow { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 8px; }
+.mc { background: var(--bg2); border: 1px solid var(--b1); border-radius: var(--r); padding: 12px 14px; }
+.mc .ml { font-family: var(--mono); font-size: 9px; letter-spacing: .08em; color: var(--t3); margin-bottom: 4px; }
+.mc .mv { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--t1); }
+.mc .ms { font-family: var(--mono); font-size: 9px; color: var(--t3); margin-top: 3px; }
+.pos { color: var(--G) !important; }
+.neg { color: var(--R) !important; }
+.neu { color: var(--A) !important; }
+
+/* ══════════════════════════════════════════
+   DAY PANEL — the centrepiece of the UI
+══════════════════════════════════════════ */
+.day-panel {
+  background: var(--bg2); border: 1px solid var(--b1); border-radius: var(--r2);
+  overflow: hidden; margin-bottom: 22px;
+}
+
+/* top bar */
+.dp-top {
+  display: grid; grid-template-columns: 90px 1fr auto auto;
+  align-items: center; gap: 18px;
+  padding: 16px 20px; background: var(--bg3); border-bottom: 1px solid var(--b1);
+}
+.dp-daynum { font-family: var(--mono); font-size: 32px; font-weight: 700; line-height: 1; color: var(--t1); }
+.dp-daynum small { display: block; font-size: 9px; font-weight: 400; color: var(--t3); letter-spacing: .1em; margin-top: 2px; }
+.dp-date { font-family: var(--mono); font-size: 13px; color: var(--t2); }
+.dp-sub  { font-size: 10px; color: var(--t3); margin-top: 3px; font-family: var(--mono); }
+
+/* buy / sell badges in top bar */
+.action-badges { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.abadge {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 12px; border-radius: 6px;
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+}
+.abadge-buy  { background: var(--Bd); border: 1px solid rgba(77,166,255,.3); color: var(--B); }
+.abadge-sell { background: var(--Gd); border: 1px solid var(--Gs); color: var(--G); }
+.abadge-sell.loss { background: var(--Rd); border-color: rgba(255,64,96,.3); color: var(--R); }
+.abadge-sell.neu  { background: var(--Ad); border-color: rgba(255,176,32,.3); color: var(--A); }
+.abadge .ticker { font-size: 14px; }
+.abadge .price  { font-size: 10px; font-weight: 400; color: inherit; opacity: .75; }
+
+/* 3-column body */
+.dp-body { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+.dp-col  { padding: 16px 18px; border-right: 1px solid var(--b1); }
+.dp-col:last-child { border-right: none; }
+.dp-col-title { font-family: var(--mono); font-size: 9px; letter-spacing: .12em; color: var(--t3); text-transform: uppercase; margin-bottom: 12px; }
+
+/* RSI ranking */
+.rsi-rank { display: flex; flex-direction: column; gap: 7px; }
+.rr { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10px; }
+.rr-i  { width: 14px; text-align: center; color: var(--t3); font-size: 9px; }
+.rr-t  { min-width: 36px; color: var(--t2); }
+.rr-bg { flex: 1; height: 5px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+.rr-f  { height: 100%; border-radius: 3px; transition: width .5s ease; }
+.rr-v  { min-width: 32px; text-align: right; color: var(--t1); }
+.rr.top .rr-t { color: var(--G); font-weight: 700; }
+.rr.top .rr-v { color: var(--G); }
+.rr.top .rr-i { color: var(--G); }
+
+/* operation rows */
+.op-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid var(--b1); font-family: var(--mono); font-size: 11px;
+}
+.op-row:last-child { border-bottom: none; }
+.op-k { color: var(--t3); }
+.op-v { color: var(--t1); text-align: right; }
+
+/* outcome badge */
+.outcome { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--r); font-family: var(--mono); font-size: 12px; font-weight: 700; margin-top: 10px; width: 100%; justify-content: center; }
+.oc-win  { background: var(--Gd); color: var(--G); border: 1px solid var(--Gs); }
+.oc-loss { background: var(--Rd); color: var(--R); border: 1px solid rgba(255,64,96,.3); }
+.oc-neu  { background: var(--Ad); color: var(--A); border: 1px solid rgba(255,176,32,.3); }
+
+/* ── TIMELINE BAR ── */
+.tl { display: flex; gap: 2px; height: 7px; border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
+.tl-s { flex: 1; min-width: 2px; transition: background .3s; }
+.tl-s.win  { background: var(--G); }
+.tl-s.loss { background: var(--R); }
+.tl-s.neu  { background: var(--A); }
+.tl-s.fut  { background: var(--b1); }
+.tl-s.cur  { background: var(--B); animation: blink .8s infinite; }
+
+/* ── PLAYBACK CONTROLS ── */
+.ctrl {
+  display: flex; align-items: center; gap: 10px;
+  padding: 13px 18px; background: var(--bg3); border-radius: var(--r2); margin-bottom: 18px; flex-wrap: wrap;
+}
+.ctrl label { font-family: var(--mono); font-size: 9px; letter-spacing: .08em; color: var(--t3); text-transform: uppercase; }
+.ctrl-slider { flex: 1; min-width: 100px; accent-color: var(--G); }
+.ctrl-num { font-family: var(--mono); font-size: 11px; color: var(--t2); min-width: 50px; text-align: right; }
+
+/* ── CHARTS ── */
+.cbox { position: relative; width: 100%; height: 210px; }
+.cbox.sm { height: 155px; }
+.g2  { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+.g22 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.g3  { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+/* ── TRADE LOG TABLE ── */
+.tlog { width: 100%; font-size: 10px; font-family: var(--mono); border-collapse: collapse; }
+.tlog th { color: var(--t3); text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--b1); font-weight: 400; letter-spacing: .07em; }
+.tlog td { padding: 5px 8px; border-bottom: 1px solid var(--b1); color: var(--t2); }
+.tlog tr:last-child td { border-bottom: none; }
+.tlog tr.cur-row td { background: rgba(77,166,255,.06); }
+.tlog tr.cur-row td:first-child { border-left: 2px solid var(--B); }
+
+/* ── COMPARE TABLE ── */
+.ctbl { width: 100%; font-size: 11px; font-family: var(--mono); border-collapse: collapse; }
+.ctbl th { color: var(--t3); padding: 7px 10px; border-bottom: 1px solid var(--b1); font-weight: 400; letter-spacing: .07em; text-align: right; }
+.ctbl th:first-child { text-align: left; }
+.ctbl td { padding: 7px 10px; border-bottom: 1px solid var(--b1); text-align: right; color: var(--t2); }
+.ctbl td:first-child { text-align: left; color: var(--t1); font-weight: 600; }
+.ctbl tr.hi td { background: rgba(0,245,196,.04); }
+
+/* ── LOADING ── */
+.load-box { text-align: center; padding: 60px 20px; }
+.spin { width: 32px; height: 32px; border: 2px solid var(--b2); border-top-color: var(--A); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 16px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pbar { height: 3px; background: var(--b1); border-radius: 2px; overflow: hidden; margin: 14px auto 0; max-width: 300px; }
+.pfill { height: 100%; border-radius: 2px; transition: width .4s; background: var(--A); }
+
+/* ── UTIL ── */
+.hidden { display: none !important; }
+.mt14 { margin-top: 14px; }
+.mt8  { margin-top: 8px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 9px; font-family: var(--mono); font-weight: 700; }
+.badge-g { background: var(--Gd); color: var(--G); border: 1px solid var(--Gs); }
+.badge-r { background: var(--Rd); color: var(--R); }
+.badge-a { background: var(--Ad); color: var(--A); }
+
+/* ── PROGRESS BAR (sel) ── */
+.selbar-wrap { height: 3px; background: var(--b1); border-radius: 2px; overflow: hidden; }
+.selbar-fill { height: 100%; background: var(--G); border-radius: 2px; transition: width .3s; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">AUTO<em>INVER</em> <em style="font-size:9px;margin-left:8px;letter-spacing:.05em">SCORE COMPUESTO · v1.4</em></div>
+  <div class="hinfo">
+    <span><span class="dot idle" id="hdot"></span><span id="hstat">INICIO</span></span>
+    <span id="hperiod" style="color:var(--t2)">—</span>
+    <span id="hclock">--:--:--</span>
+  </div>
+</header>
+
+<nav>
+  <div class="ntab on"  id="tab1" onclick="gp(1)">01 · Configurar</div>
+  <div class="ntab"     id="tab2" onclick="gp(2)">02 · Grupo</div>
+  <div class="ntab"     id="tab3">03 · Resultados</div>
+</nav>
+
+<div class="wrap">
+
+<!-- ═══ PAGE 1 ═══ -->
+<div id="p1">
+  <div class="sec">
+    <div class="lbl">Parámetros</div>
+    <div class="card">
+      <div style="padding:11px 14px;background:var(--bg3);border-radius:var(--r);font-family:var(--mono);font-size:11px;color:var(--t2);line-height:1.8;margin-bottom:14px">
+        <span style="color:var(--A)">▸</span> Datos reales IBKR / Yahoo Finance (fallback) · Score compuesto ·
+        Se ejecutan automáticamente los 4 períodos: <strong style="color:var(--t1)">52, 100, 200 y 365 días</strong> con tabla comparativa completa.
+        Ejecución: <span style="color:var(--G)">high ≥ TP → venta al TP exacto</span> · <span style="color:var(--R)">low ≤ SL → venta al SL exacto</span> · ambos → open decide.
+        <br><span style="color:var(--P)">v1.4:</span> Selección por score compuesto: RSI10_norm × (1 + Dist_MA20) × Vol_rel — reemplaza al RSI puro.
+      </div>
+      <div class="fgrid">
+        <div class="fg"><label class="fl">INVERSIÓN INICIAL (USD)</label><input class="fi" id="cfg-cap" type="number" value="10000" min="100" step="100"></div>
+        <div class="fg"><label class="fl">PERÍODO RSI (Wilder)</label><input class="fi" type="number" value="10" readonly></div>
+        <div class="fg"><label class="fl">TAKE PROFIT (%)</label><input class="fi" id="cfg-tp" type="number" value="3" min="0.5" max="15" step="0.5"></div>
+        <div class="fg"><label class="fl">STOP LOSS (%)</label><input class="fi" id="cfg-sl" type="number" value="3" min="0.5" max="15" step="0.5"></div>
+      </div>
+      <div class="fr mt14">
+        <button class="btn b-g" onclick="gp(2)">SIGUIENTE: ELEGIR GRUPO →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PAGE 2 ═══ -->
+<div id="p2" class="hidden">
+  <div class="sec">
+    <div class="lbl">Selección del grupo de 7 acciones</div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="frow" style="margin-bottom:10px">
+        <button class="btn b-g" style="font-size:10px" id="btn-recalc" onclick="recalcGroup()">⟳ RECALCULAR GRUPO</button>
+        <button class="btn b-o" style="font-size:10px" onclick="rndSel()">ALEATORIO</button>
+        <button class="btn b-o" style="font-size:10px" onclick="clrSel()">LIMPIAR</button>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--t2)">
+          <span id="seln" style="color:var(--G);font-weight:700">0</span>/7
+        </span>
+      </div>
+      <div class="selbar-wrap"><div class="selbar-fill" id="selbar" style="width:0"></div></div>
+    </div>
+    <div class="ugrid" id="ugrid"></div>
+    <div style="font-size:10px;color:var(--t3);margin-bottom:12px;font-family:var(--mono)" id="score-desc">Score dinámico = MRR × Beta × RSI_vol × ATR_norm × (1-Corr). Pulsa RECALCULAR para calcular con datos reales.</div>
+    <div class="card2" id="selprev" style="min-height:36px;font-family:var(--mono);font-size:11px;color:var(--t3)">Sin selección.</div>
+  </div>
+  <div class="sec" style="margin-top:4px">
+    <div class="lbl">Parámetros activos — edita aquí antes de ejecutar</div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="fgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
+        <div class="fg">
+          <label class="fl">INVERSIÓN INICIAL (USD)</label>
+          <input class="fi" id="p2-cap" type="number" value="10000" min="100" step="100"
+            oninput="document.getElementById('cfg-cap').value=this.value">
+        </div>
+        <div class="fg">
+          <label class="fl">TAKE PROFIT (%)</label>
+          <input class="fi" id="p2-tp" type="number" value="3" min="0.5" max="15" step="0.5"
+            oninput="document.getElementById('cfg-tp').value=this.value">
+        </div>
+        <div class="fg">
+          <label class="fl">STOP LOSS (%)</label>
+          <input class="fi" id="p2-sl" type="number" value="3" min="0.5" max="15" step="0.5"
+            oninput="document.getElementById('cfg-sl').value=this.value">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="fr">
+    <button class="btn b-o" onclick="gp(1)">← VOLVER</button>
+    <button class="btn b-g" id="btnrun" onclick="startLoad()" disabled>DESCARGAR DATOS Y EJECUTAR →</button>
+  </div>
+</div>
+
+<!-- ═══ PAGE 3 ═══ -->
+<div id="p3" class="hidden">
+
+  <!-- LOADING -->
+  <div id="loadview" class="card load-box">
+    <div class="spin"></div>
+    <p style="font-family:var(--mono);font-size:13px;color:var(--A)" id="loadmsg">Descargando datos históricos...</p>
+    <p style="font-family:var(--mono);font-size:10px;color:var(--t3);margin-top:6px" id="loadsub">Detectando fuente de datos...</p>
+    <div class="pbar"><div class="pfill" id="loadbar" style="width:0"></div></div>
+    <p id="ibkr-badge" style="font-family:var(--mono);font-size:10px;margin-top:12px;color:var(--t3)">Comprobando servidor IBKR local...</p>
+    <div id="load-tickers" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dash" class="hidden">
+
+    <!-- PERIOD TABS + ACTIONS -->
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:20px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="pills" id="dash-pills" style="gap:6px"></div>
+        <span id="spy-badge" style="font-family:var(--mono);font-size:9px;padding:3px 9px;border-radius:4px;display:none"></span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn b-b" onclick="changeParams()">✎ PARÁMETROS</button>
+        <button class="btn b-o" onclick="resetAll()">⟳ REINICIAR</button>
+        <button class="btn b-o" style="font-size:10px;color:var(--R);border-color:rgba(255,61,94,.3)" onclick="resetAllWithCache()">✕ BORRAR CACHÉ</button>
+        <button class="btn b-o" style="font-size:10px" onclick="downloadNow()">⬇ ACTUALIZAR DB</button>
+      </div>
+    </div>
+
+    <!-- KPI ROW -->
+    <div class="mrow sec" id="kpi-row">
+      <div class="mc"><div class="ml">CAPITAL FINAL</div><div class="mv" id="m-cap">—</div><div class="ms" id="m-cap-s">—</div></div>
+      <div class="mc"><div class="ml">RETORNO TOTAL</div><div class="mv" id="m-ret">—</div><div class="ms" id="m-ret-s">—</div></div>
+      <div class="mc"><div class="ml">OPERACIONES</div><div class="mv" id="m-ops">—</div><div class="ms" id="m-ops-s">—</div></div>
+      <div class="mc"><div class="ml">WIN RATE</div><div class="mv" id="m-wr">—</div><div class="ms">breakeven: 50%</div></div>
+      <div class="mc"><div class="ml">RET/OP MEDIA</div><div class="mv" id="m-rpo">—</div><div class="ms" id="m-rpo-s">—</div></div>
+      <div class="mc"><div class="ml">MAX DRAWDOWN</div><div class="mv" id="m-dd">—</div><div class="ms" id="m-dd-s">—</div></div>
+    </div>
+
+    <!-- EQUITY + SIDE CHARTS -->
+    <div class="g2 sec">
+      <div class="card">
+        <div class="lbl" style="margin-bottom:8px">Curva de capital</div>
+        <div class="cbox"><canvas id="eq-ch"></canvas></div>
+      </div>
+      <div class="g22" style="align-content:start;gap:12px">
+        <div class="card">
+          <div class="lbl" style="margin-bottom:8px">Distribución resultados</div>
+          <div class="cbox sm"><canvas id="dist-ch"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="lbl" style="margin-bottom:8px">Retorno por operación</div>
+          <div class="cbox sm"><canvas id="ret-ch"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECONDARY CHARTS -->
+    <div class="g22 sec">
+      <div class="card">
+        <div class="lbl" style="margin-bottom:8px">Retorno mensual</div>
+        <div class="cbox sm"><canvas id="monthly-ch"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="lbl" style="margin-bottom:8px">Frecuencia por acción</div>
+        <div class="cbox sm"><canvas id="freq-ch"></canvas></div>
+      </div>
+    </div>
+
+    <!-- COMPARE TABLE -->
+    <div class="sec" id="cmp-sec">
+      <div class="lbl">Comparativa entre períodos — mismo grupo de acciones</div>
+      <div class="card">
+        <table class="ctbl">
+          <thead>
+            <tr>
+              <th>PERÍODO</th><th style="text-align:right">OPS</th><th style="text-align:right">WIN RATE</th>
+              <th style="text-align:right">RETORNO</th><th style="text-align:right">MAX DD</th>
+              <th style="text-align:right">RET/OP</th><th style="text-align:right">CAPITAL FINAL</th>
+            </tr>
+          </thead>
+          <tbody id="cmp-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TRADE LOG -->
+    <div class="sec card">
+      <div class="lbl" style="margin-bottom:10px">Historial de operaciones — <span id="log-period">—</span></div>
+      <div style="max-height:320px;overflow-y:auto">
+        <table class="tlog">
+          <thead>
+            <tr>
+              <th>#</th><th>FECHA ENTRADA</th>
+              <th>COMPRA</th><th>PRECIO COMPRA</th>
+              <th>VENDE</th><th>PRECIO VENTA</th>
+              <th>RET %</th><th>P&L $</th><th>CAPITAL</th><th>MOTIVO</th><th>RES.</th>
+            </tr>
+          </thead>
+          <tbody id="tlog-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- OPTIMIZER SECTION -->
+    <div class="sec card" id="opt-sec">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:4px">
+        <div class="lbl" style="margin-bottom:0;flex:1">Optimizador TP/SL — TP: 0.1%→5.0% · SL: 0.1%→2.0% (1.000 combinaciones · todo el histórico · sesión 9:30-16:00)</div>
+        <button class="btn b-b" id="btn-opt" onclick="runOptimizer()">⚙ OPTIMIZAR TP/SL</button>
+      </div>
+      <div id="opt-running" class="hidden" style="text-align:center;padding:20px;font-family:var(--mono);font-size:11px;color:var(--A)">
+        <div class="spin" style="margin:0 auto 10px"></div>
+        Evaluando 900 combinaciones...
+      </div>
+      <div id="opt-results" class="hidden" style="margin-top:14px">
+        <div id="opt-info" style="font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:10px;letter-spacing:.08em">
+          TOP 10 COMBINACIONES — RETORNO TOTAL MÁXIMO
+          <span style="margin-left:12px;color:var(--A)">⚠ Resultados sobre los mismos datos de entrenamiento — riesgo de overfitting</span>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="tlog" id="opt-table">
+            <thead>
+              <tr>
+                <th>#</th><th>TAKE PROFIT</th><th>STOP LOSS</th>
+                <th style="text-align:right">RETORNO</th><th style="text-align:right">WIN RATE</th>
+                <th style="text-align:right">OPS</th><th style="text-align:right">MAX DD</th>
+                <th style="text-align:right">CAPITAL FINAL</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="opt-body"></tbody>
+          </table>
+        </div>
+        <div id="opt-applied" class="hidden" style="margin-top:12px;padding:10px 14px;background:var(--Gd);border:1px solid var(--Gs);border-radius:var(--r);font-family:var(--mono);font-size:11px;color:var(--G)"></div>
+      </div>
+    </div>
+
+    <!-- DB STATUS -->
+    <div class="sec card" id="db-sec">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div class="lbl" style="margin-bottom:0">Base de datos local — días de intraday acumulados (SQLite)</div>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--t3)" id="db-last-update"></span>
+      </div>
+      <div id="db-tickers" style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--mono);font-size:9px">
+        <span style="color:var(--t3)">Cargando...</span>
+      </div>
+    </div>
+
+  </div><!-- /dash -->
+</div><!-- /p3 -->
+</div><!-- /wrap -->
+
+<script>
+// ─── UNIVERSE (50 candidatas S&P 500 — beta>1.2, vol>5M, precio>15$) ──────
+const UNI = [
+  {t:'NVDA',n:'NVIDIA'},      {t:'AMD', n:'Adv.Micro'},
+  {t:'META',n:'Meta'},        {t:'TSLA',n:'Tesla'},
+  {t:'AMZN',n:'Amazon'},      {t:'GOOGL',n:'Alphabet'},
+  {t:'MSFT',n:'Microsoft'},   {t:'AAPL',n:'Apple'},
+  {t:'CRM', n:'Salesforce'},  {t:'ADBE',n:'Adobe'},
+  {t:'NFLX',n:'Netflix'},     {t:'PYPL',n:'PayPal'},
+  {t:'XYZ', n:'Block'},       {t:'SHOP',n:'Shopify'},
+  {t:'UBER',n:'Uber'},        {t:'PLTR',n:'Palantir'},
+  {t:'COIN',n:'Coinbase'},    {t:'ROKU',n:'Roku'},
+  {t:'SNAP',n:'Snap'},        {t:'SOFI',n:'SoFi'},
+  {t:'ARM', n:'ARM'},         {t:'MU',  n:'Micron'},
+  {t:'SMCI',n:'SuperMicro'},  {t:'DKNG',n:'DraftKings'},
+  {t:'RIVN',n:'Rivian'},      {t:'MSTR',n:'MicroStrategy'},
+  {t:'HOOD',n:'Robinhood'},   {t:'RBLX',n:'Roblox'},
+  {t:'LYFT',n:'Lyft'},        {t:'DASH',n:'DoorDash'},
+  {t:'ABNB',n:'Airbnb'},      {t:'PINS',n:'Pinterest'},
+  {t:'ZM',  n:'Zoom'},        {t:'CRWD',n:'CrowdStrike'},
+  {t:'NET', n:'Cloudflare'},  {t:'DDOG',n:'Datadog'},
+  {t:'SNOW',n:'Snowflake'},   {t:'U',   n:'Unity'},
+  {t:'PATH',n:'UiPath'},      {t:'GTLB',n:'GitLab'},
+  {t:'ION', n:'IonQ'},        {t:'RXRX',n:'Recursion'},
+  {t:'CELH',n:'Celsius'},     {t:'WOLF',n:'Wolfspeed'},
+  {t:'IONQ',n:'IonQ'},        {t:'NU',  n:'Nu Holdings'},
+  {t:'AFRM',n:'Affirm'},      {t:'CPNG',n:'Coupang'},
+  {t:'GRAB',n:'Grab'},        {t:'BILL',n:'Bill.com'}
+];
+
+// Dynamic scores — calculated from real data, null until computed
+let uniScores = {}; // {ticker: score}
+
+// ─── STATE ───────────────────────────────────────────────────────
+let sel=[], period=52, results={}, curPer=52;
+let days=[], trades=[];
+let curIdx=-1, playing=false, timer=null;
+let cap0=10000, tp=.03, sl=.03;
+let charts={};
+let optimizerData=null;
+const priceCache={};
+
+// ─── CLOCK ───────────────────────────────────────────────────────
+setInterval(()=>{ document.getElementById('hclock').textContent=new Date().toLocaleTimeString('es-ES'); },1000);
+
+// ─── NAV ─────────────────────────────────────────────────────────
+function gp(n){
+  [1,2,3].forEach(i=>{
+    document.getElementById('p'+i).classList.toggle('hidden',i!==n);
+    const t=document.getElementById('tab'+i);
+    t.classList.remove('on','was');
+    if(i===n) t.classList.add('on');
+    else if(i<n) t.classList.add('was');
+  });
+}
+function setPer(el){
+  document.querySelectorAll('#period-pills .pill').forEach(e=>e.classList.remove('on'));
+  el.classList.add('on');
+  period=+el.dataset.d;
+}
+
+// ─── DYNAMIC SCORE ───────────────────────────────────────────────
+// Calculated from real OHLC data. Called after all universe data is downloaded.
+// Score = MRR × Beta × RSI_vol × ATR_norm × (1 - Corr_media)
+
+function calcDynamicScores(spyCloses){
+  const tickers = UNI.map(u=>u.t).filter(t=>priceCache[t]?.daily?.length >= 30);
+  const closes  = {};
+  tickers.forEach(t=>{
+    const m={}; priceCache[t].daily.forEach(d=>m[d.date]=d);
+    closes[t] = priceCache[t].daily.map(d=>d.close);
+  });
+
+  const scores = {};
+  tickers.forEach(t=>{
+    const cl = closes[t];
+    const n  = cl.length;
+    if(n < 30){ scores[t]=0; return; }
+
+    // MRR: % of days RSI<35 where next day close > today close
+    const rsi = wilderRSI(cl);
+    let mrrHits=0, mrrTotal=0;
+    for(let i=10;i<n-1;i++){
+      if(rsi[i]!==null && rsi[i]<35){
+        mrrTotal++;
+        if(cl[i+1]>cl[i]) mrrHits++;
+      }
+    }
+    const mrr = mrrTotal>5 ? mrrHits/mrrTotal : 0.5;
+
+    // Beta vs SPY (last 60 days)
+    let beta = 1.2;
+    if(spyCloses && spyCloses.length >= 60){
+      const len = Math.min(60, n-1, spyCloses.length-1);
+      const tRet=[], sRet=[];
+      for(let i=n-len;i<n-1;i++){
+        tRet.push((cl[i+1]-cl[i])/cl[i]);
+      }
+      const spyN = spyCloses.length;
+      for(let i=spyN-len;i<spyN-1;i++){
+        if(spyCloses[i] && spyCloses[i+1])
+          sRet.push((spyCloses[i+1]-spyCloses[i])/spyCloses[i]);
+      }
+      if(tRet.length===sRet.length && tRet.length>10){
+        const tMean = tRet.reduce((a,b)=>a+b,0)/tRet.length;
+        const sMean = sRet.reduce((a,b)=>a+b,0)/sRet.length;
+        let cov=0, sVar=0;
+        for(let i=0;i<tRet.length;i++){
+          cov  += (tRet[i]-tMean)*(sRet[i]-sMean);
+          sVar += (sRet[i]-sMean)**2;
+        }
+        if(sVar>0) beta = Math.max(0.5, cov/sVar);
+      }
+    }
+
+    // RSI volatility (std dev of RSI)
+    const rsiVals = rsi.filter(v=>v!==null);
+    const rsiMean = rsiVals.reduce((a,b)=>a+b,0)/rsiVals.length;
+    const rsiStd  = Math.sqrt(rsiVals.reduce((a,v)=>a+(v-rsiMean)**2,0)/rsiVals.length);
+    const rsiVol  = Math.min(rsiStd/20, 2); // normalize ~0-2
+
+    // ATR(14) normalized
+    const bars = priceCache[t].daily;
+    let atrSum=0, atrCount=0;
+    for(let i=Math.max(1,bars.length-14);i<bars.length;i++){
+      const tr = Math.max(
+        bars[i].high - bars[i].low,
+        Math.abs(bars[i].high - bars[i-1].close),
+        Math.abs(bars[i].low  - bars[i-1].close)
+      );
+      atrSum+=tr; atrCount++;
+    }
+    const atrNorm = atrCount>0 ? (atrSum/atrCount)/cl[cl.length-1] : 0.01;
+    const atrScore = Math.min(atrNorm/0.02, 2); // normalize ~0-2
+
+    scores[t] = mrr * Math.min(beta,3) * rsiVol * atrScore;
+  });
+
+  // Penalize correlation — subtract mean pairwise correlation
+  // (computed after all scores so we can rank candidates)
+  const topCandidates = Object.entries(scores)
+    .sort((a,b)=>b[1]-a[1]).slice(0,20).map(x=>x[0]);
+
+  const retMap={};
+  topCandidates.forEach(t=>{
+    const cl=closes[t], n=cl.length;
+    retMap[t]=[];
+    for(let i=Math.max(0,n-60);i<n-1;i++) retMap[t].push((cl[i+1]-cl[i])/cl[i]);
+  });
+
+  topCandidates.forEach(t=>{
+    let corrSum=0, corrN=0;
+    topCandidates.forEach(t2=>{
+      if(t===t2) return;
+      const r1=retMap[t], r2=retMap[t2];
+      const len=Math.min(r1.length,r2.length);
+      if(len<10) return;
+      const m1=r1.slice(-len).reduce((a,b)=>a+b,0)/len;
+      const m2=r2.slice(-len).reduce((a,b)=>a+b,0)/len;
+      let num=0,d1=0,d2=0;
+      for(let i=0;i<len;i++){
+        num+=(r1[r1.length-len+i]-m1)*(r2[r2.length-len+i]-m2);
+        d1+=(r1[r1.length-len+i]-m1)**2;
+        d2+=(r2[r2.length-len+i]-m2)**2;
+      }
+      const corr = (d1>0&&d2>0) ? num/Math.sqrt(d1*d2) : 0;
+      corrSum+=Math.abs(corr); corrN++;
+    });
+    const corrPenalty = corrN>0 ? corrSum/corrN : 0;
+    scores[t] *= (1 - corrPenalty*0.5);
+  });
+
+  return scores;
+}
+
+function buildUniGrid(){
+  document.getElementById('ugrid').innerHTML = UNI.map(u=>{
+    const sc = uniScores[u.t];
+    const scLabel = sc!=null ? sc.toFixed(2) : '…';
+    const scColor = sc!=null ? (sc>1?'var(--G)':sc>0.5?'var(--A)':'var(--t3)') : 'var(--t3)';
+    return `<div class="chip" id="chip-${u.t}" onclick="tog('${u.t}')">
+      <div class="ct">${u.t}</div>
+      <div class="cn">${u.n}</div>
+      <div class="cs" style="color:${scColor}">${scLabel}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── UNIVERSE ────────────────────────────────────────────────────
+buildUniGrid();
+
+function tog(t){
+  const i=sel.indexOf(t);
+  if(i>=0){ sel.splice(i,1); document.getElementById('chip-'+t).classList.remove('on'); }
+  else{ if(sel.length>=7) return; sel.push(t); document.getElementById('chip-'+t).classList.add('on'); }
+  updSel();
+}
+function autoSel(){
+  clrSel();
+  const sorted = Object.keys(uniScores).length > 0
+    ? [...UNI].sort((a,b)=>(uniScores[b.t]||0)-(uniScores[a.t]||0))
+    : [...UNI].sort((a,b)=>b.s-a.s);  // fallback to static if no scores yet
+  sorted.slice(0,7).forEach(u=>{ sel.push(u.t); document.getElementById('chip-'+u.t).classList.add('on'); });
+  updSel();
+}
+function rndSel(){  clrSel(); [...UNI].sort(()=>Math.random()-.5).slice(0,7).forEach(u=>{ sel.push(u.t); document.getElementById('chip-'+u.t).classList.add('on'); }); updSel(); }
+function clrSel(){  sel.forEach(t=>document.getElementById('chip-'+t).classList.remove('on')); sel=[]; updSel(); }
+function updSel(){
+  document.getElementById('seln').textContent=sel.length;
+  document.getElementById('selbar').style.width=(sel.length/7*100)+'%';
+  document.getElementById('btnrun').disabled=sel.length!==7;
+  document.getElementById('selprev').innerHTML = sel.length===0
+    ? '<span style="color:var(--t3)">Sin selección.</span>'
+    : sel.map(t=>`<span style="display:inline-block;background:var(--Gd);border:1px solid var(--Gs);border-radius:4px;padding:2px 8px;margin:2px;color:var(--G);font-family:var(--mono);font-size:11px;font-weight:700">${t}</span>`).join('');
+}
+
+// ─── RECALCULATE GROUP ───────────────────────────────────────────
+async function recalcGroup(){
+  const btn = document.getElementById('btn-recalc');
+  btn.disabled = true;
+  btn.textContent = '… descargando';
+  document.getElementById('score-desc').textContent = 'Descargando datos del universo de 50 candidatas...';
+
+  // Download daily data for all universe tickers not yet cached
+  const allTickers = UNI.map(u=>u.t);
+  let loaded = 0;
+  for(const t of allTickers){
+    const cached = lsLoad(t, 'daily') || [];
+    const cachedIntra = lsLoad(t, 'intraday') || null;
+    if(cached.length >= 100){
+      if(!priceCache[t]) priceCache[t] = { daily: cached, intraday: cachedIntra, source: 'IBKR' };
+    } else {
+      try{
+        const r = await fetch(`${LOCAL}/ticker?ticker=${t}&daily_days=150&intraday_days=0`,
+          {signal: AbortSignal.timeout(15000)});
+        const j = await r.json();
+        if(j.ok && j.daily?.length >= 30){
+          const merged = mergeBars(cached, j.daily);
+          lsSave(t, 'daily', merged);
+          priceCache[t] = { daily: merged, intraday: cachedIntra, source: 'IBKR' };
+        } else {
+          priceCache[t] = cached.length > 0 ? { daily: cached, intraday: cachedIntra, source: 'IBKR' } : null;
+        }
+      } catch(e){
+        console.warn('Skipping:', t, e.message);
+        priceCache[t] = cached.length > 0 ? { daily: cached, intraday: cachedIntra, source: 'IBKR' } : null;
+      }
+    }
+    loaded++;
+    btn.textContent = `… ${loaded}/${allTickers.length}`;
+  }
+
+  // Get SPY closes for beta calculation
+  const spyData = priceCache['SPY'];
+  const spyCloses = spyData?.daily?.map(d=>d.close) || null;
+
+  // Calculate scores
+  uniScores = calcDynamicScores(spyCloses);
+
+  // Rebuild grid with scores
+  buildUniGrid();
+
+  // Auto-select top 7
+  autoSel();
+
+  const top7 = Object.entries(uniScores).sort((a,b)=>b[1]-a[1]).slice(0,7).map(x=>x[0]).join(', ');
+  document.getElementById('score-desc').textContent = `Score calculado · Top 7: ${top7}`;
+  btn.disabled = false;
+  btn.textContent = '⟳ RECALCULAR GRUPO';
+}
+//
+// Priority:
+//  1. Local IBKR bridge server (localhost:5001) — 1-min bars, real data
+//  2. Yahoo Finance via corsproxy — daily OHLC, good enough for RSI signal
+//  3. Synthetic deterministic data — last resort
+//
+const LOCAL = 'http://localhost:5001';
+let ibkrAvailable = null; // null=unknown, true=yes, false=no
+
+// Check once if local server is up
+async function checkIBKR(){
+  if(ibkrAvailable !== null) return ibkrAvailable;
+  try{
+    const r = await fetch(LOCAL+'/status', {signal: AbortSignal.timeout(1500)});
+    const j = await r.json();
+    ibkrAvailable = j.ok === true;
+    updateIBKRBadge(j);
+  } catch(e){
+    ibkrAvailable = false;
+    updateIBKRBadge({ok:false, msg:'Servidor local no encontrado'});
+  }
+  return ibkrAvailable;
+}
+
+function updateIBKRBadge(status){
+  const badge = document.getElementById('ibkr-badge');
+  if(!badge) return;
+  if(status.ok){
+    badge.textContent = '● IBKR conectado — datos 1 min reales';
+    badge.style.color = 'var(--G)';
+  } else {
+    badge.textContent = '○ IBKR no disponible — usando Yahoo Finance OHLC diario';
+    badge.style.color = 'var(--t3)';
+  }
+}
+
+// ─── PERSISTENT CACHE (localStorage) ────────────────────────────
+// Daily bars: stored permanently, only new bars downloaded
+// 1-min bars: stored up to 30 days, only new days downloaded
+const CACHE_VERSION = 'ai_v1';
+
+function lsKey(ticker, type){ return `${CACHE_VERSION}_${type}_${ticker}`; }
+
+function lsLoad(ticker, type){
+  try{
+    const raw = localStorage.getItem(lsKey(ticker, type));
+    return raw ? JSON.parse(raw) : null;
+  } catch(e){ return null; }
+}
+
+function lsSave(ticker, type, data){
+  try{ localStorage.setItem(lsKey(ticker, type), JSON.stringify(data)); }
+  catch(e){ console.warn('localStorage full:', e.message); }
+}
+
+function lsClear(){
+  const keys = Object.keys(localStorage).filter(k => k.startsWith(CACHE_VERSION));
+  keys.forEach(k => localStorage.removeItem(k));
+}
+
+// Merge new bars into existing, dedup by date, sort ascending
+function mergeBars(existing, newBars){
+  const map = {};
+  (existing||[]).forEach(b => map[b.date] = b);
+  (newBars||[]).forEach(b => map[b.date] = b);
+  return Object.values(map).sort((a,b) => a.date < b.date ? -1 : 1);
+}
+
+// Merge 1-min intraday {date:[bars]} objects
+function mergeIntraday(existing, newData){
+  const merged = Object.assign({}, existing||{});
+  Object.entries(newData||{}).forEach(([date, bars]) => { merged[date] = bars; });
+  // Keep only last 30 calendar days
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-30);
+  const cutStr  = cutoff.toISOString().slice(0,10);
+  Object.keys(merged).forEach(d => { if(d < cutStr) delete merged[d]; });
+  return merged;
+}
+
+// Get last date in a daily bars array
+function lastDate(bars){ return bars?.length ? bars[bars.length-1].date : null; }
+
+// Fetch from IBKR bridge
+async function fetchFromIBKR(ticker, days){
+  const r = await fetch(`${LOCAL}/ticker?ticker=${ticker}&daily_days=${days}&intraday_days=30`);
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.error||'IBKR error');
+  const intradayByDate = {};
+  (j.intraday||[]).forEach(b=>{ (intradayByDate[b.date]||(intradayByDate[b.date]=[])).push(b); });
+  return { daily: j.daily, intraday: intradayByDate };
+}
+
+// Smart fetch: SQLite (via server) for intraday, localStorage for daily
+async function fetchTickerSmart(ticker, days){
+  const cachedDaily    = lsLoad(ticker, 'daily') || [];
+  const last  = lastDate(cachedDaily);
+  const today = new Date().toISOString().slice(0,10);
+  const yStr  = new Date(Date.now()-86400000).toISOString().slice(0,10);
+
+  // How many daily days to fetch
+  let fetchDays = days;
+  if(cachedDaily.length >= 50 && last){
+    const diffDays = Math.ceil((new Date(today)-new Date(last))/86400000) + 5;
+    fetchDays = Math.max(diffDays, 10);
+  }
+
+  const dailyFresh = cachedDaily.length >= 50 && last >= yStr;
+
+  if(await checkIBKR()){
+    try{
+      // Always get intraday from SQLite DB (persistent, up to 180 days)
+      const [tickerR, intrR] = await Promise.all([
+        dailyFresh
+          ? Promise.resolve(null)  // skip daily fetch if fresh
+          : fetch(`${LOCAL}/ticker?ticker=${ticker}&daily_days=${fetchDays}&intraday_days=0`),
+        fetch(`${LOCAL}/db/intraday?ticker=${ticker}&days=180`)
+      ]);
+
+      let mergedDaily = cachedDaily;
+      if(tickerR){
+        const j = await tickerR.json();
+        if(j.ok && j.daily?.length > 0){
+          mergedDaily = mergeBars(cachedDaily, j.daily);
+          lsSave(ticker, 'daily', mergedDaily);
+        }
+      }
+
+      const intrJ = await intrR.json();
+      const intraday = intrJ.ok ? intrJ.intraday : {};
+
+      return { daily: mergedDaily, intraday, source: 'IBKR' };
+    } catch(e){
+      console.warn(`IBKR failed for ${ticker}:`, e.message);
+    }
+  }
+
+  // Yahoo fallback for daily only
+  if(!dailyFresh){
+    try{
+      const newDaily    = await fetchYahoo(ticker, fetchDays);
+      const mergedDaily = mergeBars(cachedDaily, newDaily);
+      lsSave(ticker, 'daily', mergedDaily);
+      return { daily: mergedDaily, intraday: {}, source: 'Yahoo' };
+    } catch(e){ console.warn(`Yahoo failed for ${ticker}:`, e.message); }
+  }
+
+  if(cachedDaily.length > 0){
+    return { daily: cachedDaily, intraday: {}, source: 'IBKR' };
+  }
+  return null;
+}
+
+// Group intraday bars by date → {date: [{time,open,high,low,close}]}
+function groupByDate(bars){
+  const m={};
+  bars.forEach(b=>{
+    if(!m[b.date]) m[b.date]=[];
+    m[b.date].push(b);
+  });
+  return m;
+}
+
+// Fetch daily OHLC from Yahoo via corsproxy (fallback)
+async function fetchYahoo(ticker, extraDays){
+  const todayMidnight = new Date();
+  todayMidnight.setUTCHours(23,59,59,0);
+  const end   = Math.floor(todayMidnight.getTime()/1000);
+  const calDays = Math.ceil((extraDays + 40) * 1.45);
+  const start = end - calDays * 86400;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&period1=${start}&period2=${end}`;
+  const r = await fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j = await r.json();
+  const res = j?.chart?.result?.[0];
+  if(!res) throw new Error('No data for '+ticker);
+  const ts = res.timestamp, q = res.indicators.quote[0];
+  const out = [];
+  for(let i=0;i<ts.length;i++){
+    if(q.close[i]==null) continue;
+    out.push({
+      date:  new Date(ts[i]*1000).toISOString().slice(0,10),
+      open:  q.open[i]  ?? q.close[i],
+      high:  q.high[i]  ?? q.close[i],
+      low:   q.low[i]   ?? q.close[i],
+      close: q.close[i],
+      volume: q.volume?.[i] ?? 0
+    });
+  }
+  return out;
+}
+
+// Fetch SPY daily data — uses IBKR if available, Yahoo fallback
+// SPY only needs daily closes for MA200 — no intraday needed
+async function fetchSPY(days){
+  const cached = lsLoad('SPY', 'daily');
+  const last   = lastDate(cached);
+  const yStr   = new Date(Date.now()-86400000).toISOString().slice(0,10);
+  if(cached?.length >= 200 && last >= yStr){
+    return { daily: cached, intraday: null, source: 'IBKR' };
+  }
+  const fetchDays = (cached?.length >= 200 && last)
+    ? Math.max(Math.ceil((new Date()-new Date(last))/86400000)+5, 10)
+    : days;
+  if(await checkIBKR()){
+    try{
+      const r = await fetch(`${LOCAL}/ticker?ticker=SPY&daily_days=${fetchDays}&intraday_days=0`);
+      const j = await r.json();
+      if(j.ok && j.daily?.length >= 10){
+        const merged = mergeBars(cached, j.daily);
+        lsSave('SPY', 'daily', merged);
+        return { daily: merged, intraday: null };
+      }
+    } catch(e){ console.warn('IBKR SPY failed:', e.message); }
+  }
+  try{
+    const newDaily = await fetchYahoo('SPY', fetchDays);
+    const merged   = mergeBars(cached, newDaily);
+    lsSave('SPY', 'daily', merged);
+    return { daily: merged, intraday: null };
+  } catch(e){ console.warn('Yahoo SPY failed:', e.message); }
+  if(cached?.length > 0) return { daily: cached, intraday: null };
+  return null;
+}
+
+// Main fetch — uses localStorage cache + incremental download
+async function fetchTicker(ticker, extraDays){
+  const data = await fetchTickerSmart(ticker, extraDays);
+  if(data) return data;
+  // Last resort: synthetic
+  const synth = synthData(ticker, 430);
+  return { daily: synth, intraday: null, source: 'Sintético' };
+}
+
+// ─── DETERMINISTIC PRNG ──────────────────────────────────────────
+// mulberry32 — same ticker always produces the same synthetic series
+function seededRand(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function tickerSeed(ticker){
+  let h=0;
+  for(let i=0;i<ticker.length;i++) h=(Math.imul(31,h)+ticker.charCodeAt(i))|0;
+  return Math.abs(h);
+}
+
+function synthData(ticker, n){
+  const bases={NVDA:870,AMD:165,META:510,TSLA:245,AMZN:193,GOOGL:174,MSFT:412,AAPL:222,CRM:295,ADBE:565,NFLX:630,PYPL:65,XYZ:75,SHOP:100,UBER:73,PLTR:23,COIN:230,ROKU:65,SNAP:13,SOFI:10,ARM:148,MU:118,SMCI:790,DKNG:42,RIVN:11};
+  const rand = seededRand(tickerSeed(ticker));
+  let p = bases[ticker] || 80;
+  const out = [];
+  const refDate = new Date(); refDate.setUTCHours(0,0,0,0); refDate.setDate(refDate.getDate()-1);
+  for(let i=n-1;i>=0;i--){
+    const move = (rand()-0.5)*0.025;
+    p *= (1+move);
+    p = Math.max(0.01, p);
+    // Simulate realistic high/low around the close
+    const range = p * 0.012 * (0.5 + rand());
+    out.push({
+      date:  new Date(refDate.getTime()-i*86400000).toISOString().slice(0,10),
+      open:  p * (1 + (rand()-0.5)*0.005),
+      high:  p + range,
+      low:   p - range,
+      close: p
+    });
+  }
+  return out;
+}
+
+// ─── RSI WILDER ──────────────────────────────────────────────────
+function wilderRSI(closes, period=10){
+  if(closes.length<period+1) return closes.map(()=>50);
+  const rsis=new Array(period).fill(null);
+  let aG=0,aL=0;
+  for(let i=1;i<=period;i++){ const d=closes[i]-closes[i-1]; aG+=d>0?d:0; aL+=d<0?-d:0; }
+  aG/=period; aL/=period;
+  rsis.push(aL===0?100:100-(100/(1+aG/aL)));
+  for(let i=period+1;i<closes.length;i++){
+    const d=closes[i]-closes[i-1];
+    aG=(aG*(period-1)+(d>0?d:0))/period;
+    aL=(aL*(period-1)+(d<0?-d:0))/period;
+    rsis.push(aL===0?100:100-(100/(1+aG/aL)));
+  }
+  return rsis;
+}
+
+// ─── BACKTEST ENGINE ─────────────────────────────────────────────
+// When intraday 1-min bars are available (IBKR mode):
+//   → scans each 1-min bar of exit day to find exact TP/SL touch
+//   → if both TP and SL touched in same bar, bar's open decides first
+// When only daily OHLC available (Yahoo mode):
+//   → uses high/low of exit day + open tiebreak
+function runBacktest(priceMap, highMap, lowMap, openMap, volumeMap, intradayMap, dateArr, nDays, c0, tpPct, slPct, spyCloses, spyMA200){
+  const tickers = Object.keys(priceMap);
+  const total   = dateArr.length;
+  const start   = Math.max(0, total - nDays);
+
+  const rsiMap={};
+  tickers.forEach(t=>{ rsiMap[t]=wilderRSI(priceMap[t]); });
+
+  // v1.4: Pre-compute MA20 of price and volume per ticker
+  const priceMA20={}, volMA20={};
+  tickers.forEach(t=>{
+    const cl = priceMap[t], v = volumeMap?.[t] || [];
+    const pma = new Array(cl.length).fill(null);
+    const vma = new Array(v.length).fill(null);
+    for(let i=19; i<cl.length; i++){
+      let ps=0; for(let j=i-19;j<=i;j++) ps+=cl[j]; pma[i]=ps/20;
+    }
+    for(let i=19; i<v.length; i++){
+      let vs=0; for(let j=i-19;j<=i;j++) vs+=v[j]; vma[i]=vs/20;
+    }
+    priceMA20[t]=pma; volMA20[t]=vma;
+  });
+
+  let capital=c0, maxEq=c0, maxDD=0;
+  let wins=0, losses=0, neutrals=0;
+  let streak=0, streakDir='';
+  let skipped=0; // days filtered out by SPY filter
+  let daysIntraday=0, daysOHLC=0;
+  const dayRecords=[];
+  const equityCurve=[c0];
+
+  for(let i=start; i<total-1; i++){
+    const date     = dateArr[i];
+    const dateNext = dateArr[i+1];
+
+    // ── v1.1: SPY TREND FILTER ──────────────────────────────────
+    // Skip this day if SPY is below its 200-day MA
+    // If spyMA200 not available (not enough history), allow trade
+    if(spyCloses && spyMA200){
+      const spyClose = spyCloses[i];
+      const spyMa    = spyMA200[i];
+      if(spyClose !== null && spyMa !== null && spyClose < spyMa){
+        skipped++;
+        continue; // no trade today — market in downtrend
+      }
+    }
+    // ────────────────────────────────────────────────────────────
+
+    const rsiNow={};
+    tickers.forEach(t=>{ rsiNow[t]=rsiMap[t][i]??50; });
+
+    // v1.4: Composite score = RSI10_norm × (1 + Dist_MA20) × Vol_rel
+    // RSI10_norm: (100 - RSI) / 100 → higher = more oversold
+    // Dist_MA20: (MA20 - close) / MA20 → positive = below MA20
+    // Vol_rel: volume / volMA20 → higher = more volume than average
+    const ranked = tickers
+      .map(t=>{
+        const rsi = rsiNow[t];
+        const rsiNorm = (100 - rsi) / 100;
+        const cl  = priceMap[t][i];
+        const ma  = priceMA20[t][i];
+        const distMA = (ma != null && ma > 0) ? (ma - cl) / ma : 0;
+        const vol   = volumeMap?.[t]?.[i] ?? 0;
+        const volAvg = volMA20[t]?.[i] ?? 0;
+        const volRel = (volAvg > 0 && vol > 0) ? vol / volAvg : 1;
+        const score = rsiNorm * (1 + distMA) * volRel;
+        return {t, rsi, score, close:cl};
+      })
+      .sort((a,b)=>b.score-a.score);
+
+    const winner  = ranked[0];
+    const entryPx = winner.close;
+    const tpPx    = entryPx * (1 + tpPct);
+    const slPx    = entryPx * (1 - slPct);
+
+    let exitUsed, reason, resolution;
+
+    // Try 1-min intraday first (IBKR mode)
+    const allMinBars = intradayMap?.[winner.t]?.[dateNext];
+    // Filtro sesión regular 9:30–16:00 ET (horas en ET desde servidor)
+    const minBars = allMinBars?.filter(b => b.time >= '09:30' && b.time < '16:00');
+    if(minBars && minBars.length > 0){
+      resolution = '1 MIN';
+      daysIntraday++;
+      exitUsed = null; reason = null;
+      for(const bar of minBars){
+        const tpHit = bar.high  >= tpPx;
+        const slHit = bar.low   <= slPx;
+        if(tpHit && slHit){
+          if(bar.open >= entryPx){ exitUsed=tpPx; reason='TAKE PROFIT'; }
+          else                   { exitUsed=slPx; reason='STOP LOSS'; }
+          break;
+        }
+        if(tpHit){ exitUsed=tpPx; reason='TAKE PROFIT'; break; }
+        if(slHit){ exitUsed=slPx; reason='STOP LOSS';   break; }
+      }
+      if(exitUsed===null){
+        // Entire session passed without hitting TP or SL
+        exitUsed = minBars[minBars.length-1].close;
+        reason   = 'CIERRE DÍA';
+      }
+    } else {
+      // Daily OHLC fallback
+      resolution = 'OHLC DIARIO';
+      daysOHLC++;
+      const nextHigh  = highMap[winner.t][i+1];
+      const nextLow   = lowMap[winner.t][i+1];
+      const nextOpen  = openMap[winner.t][i+1];
+      const nextClose = priceMap[winner.t][i+1];
+      // Fix 2: si no hay datos del día siguiente, skip esta operación
+      if(nextHigh === undefined || nextLow === undefined || nextClose === undefined){
+        skipped++;
+        continue;
+      }
+      const tpHit = nextHigh >= tpPx;
+      const slHit = nextLow  <= slPx;
+      if(tpHit && slHit){
+        if(nextOpen >= entryPx){ exitUsed=tpPx; reason='TAKE PROFIT'; }
+        else                   { exitUsed=slPx; reason='STOP LOSS'; }
+      } else if(tpHit){ exitUsed=tpPx; reason='TAKE PROFIT'; }
+      else if(slHit)  { exitUsed=slPx; reason='STOP LOSS'; }
+      else            { exitUsed=nextClose; reason='CIERRE DÍA'; }
+    }
+
+    const ret  = (exitUsed-entryPx)/entryPx;
+    const type = reason==='TAKE PROFIT'?'win'
+               : reason==='STOP LOSS'  ?'loss'
+               : ret>0.0005?'win': ret<-0.0005?'loss':'neutral';
+
+    const pnlPct = ret*100;
+    const pnlUSD = (capital/entryPx)*(exitUsed-entryPx);
+    const capBefore=capital;
+    capital+=pnlUSD;
+    equityCurve.push(capital);
+
+    if(capital>maxEq) maxEq=capital;
+    const dd=(maxEq-capital)/maxEq*100;
+    if(dd>maxDD) maxDD=dd;
+
+    if(type==='win'){     wins++;    streak=streakDir==='W'?streak+1:1; streakDir='W'; }
+    else if(type==='loss'){losses++;  streak=streakDir==='L'?streak+1:1; streakDir='L'; }
+    else{                  neutrals++;streak=0;streakDir=''; }
+
+    const totalOps=wins+losses+neutrals;
+    const wr=totalOps>0?wins/totalOps:0;
+    const accRet=(capital-c0)/c0*100;
+
+    dayRecords.push({
+      dayNum: i-start+1, date, dateNext,
+      buyTicker: winner.t, sellTicker: winner.t,
+      entryPx, exitPx:exitUsed, tpPx, slPx,
+      pnlPct, pnlUSD, reason, type, resolution,
+      ranked, rsiNow, capBefore, capAfter:capital,
+      accRet, wins, losses, neutrals, wr,
+      streak, streakDir, maxDD,
+      equityCurve:[...equityCurve]
+    });
+  }
+
+  const totalOps=wins+losses+neutrals;
+  return {
+    dayRecords, equityCurve, capital,
+    wins, losses, neutrals, skipped,
+    wr: totalOps>0?wins/totalOps:0,
+    totalRet:(capital-c0)/c0*100,
+    maxDD, nDays, tickers,
+    daysIntraday, daysOHLC
+  };
+}
+
+// ─── DATA ALIGNMENT ──────────────────────────────────────────────
+// rawMap[t] = {daily:[{date,open,high,low,close}], intraday:{date:[bars]}|null}
+function alignData(rawMap){
+  const sets  = sel.map(t=>new Set(rawMap[t].daily.map(d=>d.date)));
+  const common = [...sets[0]].filter(d=>sets.every(s=>s.has(d))).sort();
+  const prices={}, highs={}, lows={}, opens={}, volumes={};
+  sel.forEach(t=>{
+    const m={};
+    rawMap[t].daily.forEach(d=>{ m[d.date]=d; });
+    prices[t]  = common.map(d=>m[d].close);
+    highs[t]   = common.map(d=>m[d].high  ?? m[d].close);
+    lows[t]    = common.map(d=>m[d].low   ?? m[d].close);
+    opens[t]   = common.map(d=>m[d].open  ?? m[d].close);
+    volumes[t] = common.map(d=>m[d].volume ?? 0);
+  });
+  const intraday={};
+  sel.forEach(t=>{ intraday[t]=rawMap[t].intraday; });
+  return {dates:common, prices, highs, lows, opens, volumes, intraday};
+}
+
+// ─── LOAD + RUN ──────────────────────────────────────────────────
+async function startLoad(){
+  cap0 = +document.getElementById('p2-cap').value;
+  tp   = +document.getElementById('p2-tp').value / 100;
+  sl   = +document.getElementById('p2-sl').value / 100;
+  document.getElementById('cfg-cap').value = cap0;
+  document.getElementById('cfg-tp').value  = tp*100;
+  document.getElementById('cfg-sl').value  = sl*100;
+
+  results = {};
+  destroyCharts();
+
+  gp(3);
+  document.getElementById('loadview').classList.remove('hidden');
+  document.getElementById('dash').classList.add('hidden');
+  setDot('load'); setHStat('CARGANDO');
+
+  // Check data source once before downloading
+  const useIBKR = await checkIBKR();
+  const srcLabel = useIBKR ? 'IBKR TWS · 1 min real' : 'Yahoo Finance OHLC diario';
+
+  try {
+    const raw={};
+    let loaded=0;
+
+    // Download SPY for the trend filter
+    // Uses IBKR if available, Yahoo as fallback — never synthetic
+    setLoadMsg('Descargando SPY (filtro tendencia MA200)...', srcLabel);
+    if(!('SPY' in priceCache)){
+      priceCache['SPY'] = await fetchSPY(395);
+    }
+
+    const tickerSources = {};
+
+    for(const t of sel){
+      if(priceCache[t]){
+        // Always reload intraday from SQLite (never trust cache for intraday)
+        try {
+          const intrR = await fetch(`${LOCAL}/db/intraday?ticker=${t}&days=180`);
+          const intrJ = await intrR.json();
+          priceCache[t] = {...priceCache[t], intraday: intrJ.ok ? intrJ.intraday : {}};
+        } catch(e) {
+          priceCache[t] = {...priceCache[t], intraday: {}};
+        }
+        raw[t] = priceCache[t];
+        tickerSources[t] = priceCache[t].source || 'IBKR';
+        setLoadMsg(`${t} en caché (${loaded+1}/${sel.length})`, 'Datos reutilizados');
+      } else {
+        setLoadMsg(`Descargando ${t} (${loaded+1}/${sel.length})...`, srcLabel);
+        try{
+          raw[t] = await fetchTicker(t, 395);
+          tickerSources[t] = raw[t].source || 'Yahoo';
+          priceCache[t] = raw[t];
+        } catch(e){
+          console.warn(t, e);
+          const synth = synthData(t, 430);
+          raw[t] = {daily: synth, intraday: null, source: 'Sintético'};
+          tickerSources[t] = 'Sintético';
+          priceCache[t] = raw[t];
+        }
+      }
+      // Update loading ticker list with sources
+      document.getElementById('load-tickers').innerHTML = sel.map(s => {
+        const src = tickerSources[s];
+        const col  = src==='IBKR'?'var(--G)': src==='Yahoo'?'var(--B)': src==='Sintético'?'var(--R)':'var(--G)';
+        const icon = src==='IBKR'?'●': src==='Yahoo'?'○': src==='Sintético'?'⚠':'●';
+        return `<span style="color:${col};font-family:var(--mono);font-size:10px">${icon} ${s}${src?` <span style="font-size:8px;opacity:.7">${src}</span>`:''}</span>`;
+      }).join('  ');
+      setLoadBar((loaded+1)/sel.length*85);
+      loaded++;
+    }
+
+    setLoadMsg('Alineando fechas...','Calculando RSI(10) Wilder + SPY MA200');
+    const aligned   = alignData(raw);
+    const prices    = aligned.prices;
+    const highs     = aligned.highs;
+    const lows      = aligned.lows;
+    const opens     = aligned.opens;
+    const volumes   = aligned.volumes;
+    const intraday  = aligned.intraday;
+    const dates     = aligned.dates;
+
+    // Build SPY close array aligned to same dates
+    // If SPY unavailable → spyCloses/spyMA200 = null → filter disabled
+    let spyCloses = null, spyMA200 = null;
+    if(priceCache['SPY']?.daily?.length){
+      const spyMap = {};
+      priceCache['SPY'].daily.forEach(d=>{ spyMap[d.date]=d.close; });
+      spyCloses = dates.map(d => spyMap[d] ?? null);
+      // Compute SPY MA200
+      spyMA200 = spyCloses.map((_, i) => {
+        if(i < 199) return null;
+        const slice = spyCloses.slice(i-199, i+1).filter(v=>v!==null);
+        return slice.length > 0 ? slice.reduce((a,b)=>a+b,0)/slice.length : null;
+      });
+      const validMA = spyMA200.filter(v=>v!==null).length;
+      if(validMA === 0){ spyCloses=null; spyMA200=null; } // no usable data
+    }
+    const filterActive = spyCloses !== null;
+    const modeLabel2 = filterActive ? ' · filtro SPY MA200 ✓' : ' · filtro SPY inactivo (sin datos)';
+
+    // Save aligned data for the optimizer
+    optimizerData = {prices, highs, lows, opens, volumes, intraday, dates, spyCloses, spyMA200};
+
+    // Store sources for dashboard display
+    window._tickerSources = tickerSources;
+
+    // Run 30d period with 1-min intraday data
+    const hasIntraday = sel.some(t => intraday[t] && Object.keys(intraday[t]).length > 0);
+    const modeLabel = (hasIntraday ? 'IBKR 1 min' : 'OHLC diario') + modeLabel2;
+
+    setLoadMsg('Ejecutando backtest 30 días (1 min)...', hasIntraday ? '● datos reales minuto a minuto' : '○ OHLC diario (sin datos 1min)');
+    setLoadBar(86);
+    if(dates.length >= 42){
+      const _intraKeys = Object.keys(intraday[sel[0]]||{});
+      console.log('[DIAG] intraday dates:', _intraKeys.slice(-5));
+      console.log('[DIAG] backtest dates:', dates.slice(-5));
+      console.log('[DIAG] intraday ticker count:', sel.map(t=>Object.keys(intraday[t]||{}).length));
+      results[30] = runBacktest(prices, highs, lows, opens, volumes, intraday, dates, 30, cap0, tp, sl, spyCloses, spyMA200);
+      console.log('[DIAG] daysIntraday:', results[30].daysIntraday, 'daysOHLC:', results[30].daysOHLC);
+    }
+
+    // Run 52-365d periods with daily OHLC (no intraday — consistent comparison)
+    const periods = [52,100,200];
+    let ri=0;
+    for(const d of periods){
+      if(dates.length>=d+12){
+        setLoadMsg(`Ejecutando backtest ${d} días...`, 'OHLC diario + intraday disponible' + modeLabel2);
+        setLoadBar(87+ri/periods.length*11);
+        results[d] = runBacktest(prices, highs, lows, opens, volumes, intraday, dates, d, cap0, tp, sl, spyCloses, spyMA200);
+      }
+      ri++;
+    }
+    setLoadBar(100);
+
+    setTimeout(()=>{
+      document.getElementById('loadview').classList.add('hidden');
+      document.getElementById('dash').classList.remove('hidden');
+      initDash();
+    },300);
+
+  } catch(e){
+    setLoadMsg('Error: '+e.message,'Revisa conexión a internet');
+    setDot('err'); setHStat('ERROR');
+  }
+}
+
+function setLoadMsg(msg,sub){ document.getElementById('loadmsg').textContent=msg; document.getElementById('loadsub').textContent=sub; }
+function setLoadBar(p){ document.getElementById('loadbar').style.width=p+'%'; }
+
+// ─── INIT DASHBOARD ──────────────────────────────────────────────
+function initDash(){
+  setDot('done'); setHStat('LISTO');
+  const avail = Object.keys(results).map(Number).sort((a,b)=>a-b);
+  const startP = avail[0];
+  // Period pills — indicador de fiabilidad intraday/OHLC por período
+  document.getElementById('dash-pills').innerHTML = avail.map(d=>{
+    const r = results[d];
+    const totalOps = (r?.daysIntraday||0) + (r?.daysOHLC||0);
+    const pctReal  = totalOps > 0 ? Math.round(r.daysIntraday / totalOps * 100) : 0;
+    const fiab     = pctReal >= 80 ? {icon:'✅', col:'var(--G)'}
+                   : pctReal >= 40 ? {icon:'⚠', col:'#f5a623'}
+                   :                 {icon:'✗', col:'var(--R)'};
+    const fiabHtml = totalOps > 0
+      ? ` <span style="font-size:8px;color:${fiab.col}">${fiab.icon} ${pctReal}%</span>`
+      : '';
+    return `<div class="pill ${d===startP?'on-g':''}" data-d="${d}" onclick="switchPeriod(${d})">${d}d${fiabHtml}</div>`;
+  }).join('');
+  // SPY filter badge
+  const spyBadge = document.getElementById('spy-badge');
+  const spyActive = priceCache['SPY']?.daily?.length >= 10;
+  spyBadge.style.display = 'inline';
+  if(spyActive){
+    spyBadge.textContent = '▲ Filtro SPY MA200 activo';
+    spyBadge.style.background = 'var(--Gd)';
+    spyBadge.style.color = 'var(--G)';
+    spyBadge.style.border = '1px solid var(--Gs)';
+  } else {
+    spyBadge.textContent = '○ Filtro SPY inactivo — sin datos';
+    spyBadge.style.background = 'var(--bg3)';
+    spyBadge.style.color = 'var(--t3)';
+    spyBadge.style.border = '1px solid var(--b1)';
+  }
+  // Remove old source badges if re-rendering
+  const oldBadges = document.getElementById('src-badges');
+  if(oldBadges) oldBadges.remove();
+
+  // Ticker sources
+  const sources = window._tickerSources || {};
+  const srcHtml = sel.map(t => {
+    const src = sources[t] || '?';
+    const col = src==='IBKR'?'var(--G)': src==='Yahoo'?'var(--B)': src==='Sintético'?'var(--R)':'var(--t3)';
+    return `<span style="font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:4px;background:var(--bg3);color:${col};border:1px solid var(--b1)">${t} <span style="opacity:.6">${src}</span></span>`;
+  }).join('');
+  document.getElementById('spy-badge').insertAdjacentHTML('afterend',
+    `<div id="src-badges" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${srcHtml}</div>`);
+
+  // Compare table (always shown)
+  buildCmpTable(avail);
+  switchPeriod(startP);
+  loadDBStatus();
+}
+
+function switchPeriod(d){
+  if(!results[d]) return;
+  curPer = d;
+  document.getElementById('hperiod').textContent = d+'d';
+  document.querySelectorAll('#dash-pills .pill').forEach(el=>{
+    el.classList.remove('on','on-g');
+    if(+el.dataset.d===d) el.classList.add('on-g');
+  });
+  renderResults(d);
+}
+
+// ─── RENDER FINAL RESULTS ─────────────────────────────────────────
+function renderResults(d){
+  const r = results[d];
+  const trades = r.dayRecords;
+  const nOps = r.wins+r.losses+r.neutrals;
+  const rpo  = nOps>0 ? r.totalRet/nOps : 0;
+
+  // KPIs
+  const fmt = v => '$'+Math.round(v).toLocaleString('en-US');
+  const fmtP = v => (v>=0?'+':'')+v.toFixed(2)+'%';
+  set('m-cap',  fmt(r.capital),         r.capital>=cap0?'mv pos':'mv neg');
+  set('m-cap-s',(r.capital>=cap0?'+':'')+fmt(r.capital-cap0)+' P&L');
+  set('m-ret',  fmtP(r.totalRet),       r.totalRet>=0?'mv pos':'mv neg');
+  const srcUsed = Object.values(window._tickerSources||{});
+  const srcMain = srcUsed.includes('IBKR') ? 'IBKR' : srcUsed.includes('Yahoo') ? 'Yahoo' : 'IBKR';
+  set('m-ret-s', d+'d período · '+srcMain);
+  set('m-ops',  nOps+'', 'mv');
+  set('m-ops-s', r.wins+'W / '+r.losses+'L / '+r.neutrals+'N · '+(r.skipped||0)+' filtrados SPY');
+  set('m-wr',   (r.wr*100).toFixed(1)+'%', r.wr>=.5?'mv pos':'mv neg');
+  set('m-rpo',  fmtP(rpo), rpo>=0?'mv pos':'mv neg');
+  set('m-rpo-s','retorno medio por op.');
+  set('m-dd',   '-'+r.maxDD.toFixed(2)+'%', r.maxDD>10?'mv neg':'mv');
+  set('m-dd-s', 'desde máximo');
+  document.getElementById('log-period').textContent = d+' días';
+
+  // Charts
+  destroyCharts();
+  buildCharts(r);
+
+  // Trade log
+  document.getElementById('tlog-body').innerHTML = trades.map(tr=>
+    `<tr>
+      <td>${tr.dayNum}</td>
+      <td style="color:var(--t2)">${tr.date}</td>
+      <td style="color:var(--B);font-weight:700">⬆ ${tr.buyTicker}</td>
+      <td>$${tr.entryPx.toFixed(2)}</td>
+      <td style="color:${tr.type==='win'?'var(--G)':tr.type==='loss'?'var(--R)':'var(--A)'};font-weight:700">⬇ ${tr.sellTicker}</td>
+      <td>$${tr.exitPx.toFixed(2)}</td>
+      <td class="${tr.type==='win'?'pos':tr.type==='loss'?'neg':'neutral'}">${tr.pnlPct>=0?'+':''}${tr.pnlPct.toFixed(2)}%</td>
+      <td class="${tr.pnlUSD>=0?'pos':'neg'}">${tr.pnlUSD>=0?'+':''}${tr.pnlUSD.toFixed(0)}</td>
+      <td>$${Math.round(tr.capAfter).toLocaleString('en-US')}</td>
+      <td style="color:var(--t3);font-size:9px">${tr.reason}</td>
+      <td style="color:${tr.resolution==='1 MIN'?'var(--G)':'var(--t3)'};font-size:9px">${tr.resolution||'—'}</td>
+    </tr>`
+  ).join('');
+}
+
+function set(id,v,c){ const el=document.getElementById(id); if(!el)return; el.textContent=v; if(c) el.className=c; }
+
+// ─── COMPARE TABLE ────────────────────────────────────────────────
+function buildCmpTable(avail){
+  const best = avail.reduce((b,d)=>results[d].totalRet>results[b].totalRet?d:b, avail[0]);
+  document.getElementById('cmp-body').innerHTML = avail.map(d=>{
+    const r=results[d];
+    const nOps=r.wins+r.losses+r.neutrals;
+    const rpo=nOps>0?r.totalRet/nOps:0;
+    const c=v=>v>=0?`<span class="pos">${v>=0?'+':''}${v.toFixed(2)}%</span>`:`<span class="neg">${v.toFixed(2)}%</span>`;
+    return `<tr ${d===best?'style="background:rgba(0,245,196,.04)"':''}>
+      <td>${d} días ${(()=>{ const dI=r.daysIntraday||0,dO=r.daysOHLC||0,dT=dI+dO; const pct=dT>0?Math.round(dI/dT*100):0; const col=pct>=80?'var(--G)':pct>=40?'#f5a623':'var(--R)'; return dT>0?`<span style="color:${col};font-size:9px">${pct>=80?'✅':pct>=40?'⚠':'✗'} ${pct}%</span>`:''; })()}
+        ${d===best?'<span class="badge badge-g" style="margin-left:6px">MEJOR</span>':''}</td>
+      <td style="text-align:right">${nOps}</td>
+      <td style="text-align:right"><span class="${r.wr>=.5?'pos':'neg'}">${(r.wr*100).toFixed(1)}%</span></td>
+      <td style="text-align:right">${c(r.totalRet)}</td>
+      <td style="text-align:right"><span class="neg">-${r.maxDD.toFixed(2)}%</span></td>
+      <td style="text-align:right">${c(rpo)}</td>
+      <td style="text-align:right;color:var(--t1)">$${Math.round(r.capital).toLocaleString('en-US')}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── CHARTS ──────────────────────────────────────────────────────
+function destroyCharts(){ Object.values(charts).forEach(c=>c.destroy()); charts={}; }
+
+function buildCharts(r){
+  // Equity curve
+  charts.eq = new Chart(document.getElementById('eq-ch'),{
+    type:'line', data:{labels:r.equityCurve.map((_,i)=>i), datasets:[
+      {data:r.equityCurve, borderColor:'#00f5c4', borderWidth:2, fill:true,
+       backgroundColor:'rgba(0,245,196,.07)', tension:.3, pointRadius:0},
+      {data:r.equityCurve.map(()=>cap0), borderColor:'rgba(255,255,255,.08)',
+       borderWidth:1, borderDash:[4,4], fill:false, pointRadius:0}
+    ]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{x:{display:false}, y:{grid:{color:'rgba(255,255,255,.04)'},
+        ticks:{color:'#4a6080',font:{size:10},callback:v=>'$'+Math.round(v).toLocaleString()}}}}
+  });
+
+  // Distribution donut
+  const tpW=r.dayRecords.filter(t=>t.reason==='TAKE PROFIT').length;
+  const cwW=r.dayRecords.filter(t=>t.reason==='CIERRE DÍA'&&t.type==='win').length;
+  const cwL=r.dayRecords.filter(t=>t.reason==='CIERRE DÍA'&&t.type!=='win').length;
+  const slL=r.dayRecords.filter(t=>t.reason==='STOP LOSS').length;
+  charts.dist = new Chart(document.getElementById('dist-ch'),{
+    type:'doughnut',
+    data:{labels:['TP','Cierre+','Cierre−','SL'],
+      datasets:[{data:[tpW,cwW,cwL,slL],
+        backgroundColor:['#00f5c4','#4da6ff','#ffb020','#ff4060'],
+        borderWidth:0, hoverOffset:4}]},
+    options:{responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom', labels:{color:'#4a6080',font:{size:9},boxWidth:10,padding:8}}}}
+  });
+
+  // Returns bar
+  charts.ret = new Chart(document.getElementById('ret-ch'),{
+    type:'bar',
+    data:{labels:r.dayRecords.map(t=>t.dayNum),
+      datasets:[{data:r.dayRecords.map(t=>t.pnlPct),
+        backgroundColor:r.dayRecords.map(t=>t.pnlPct>=0?'rgba(0,245,196,.75)':'rgba(255,64,96,.75)'),
+        borderRadius:2, borderWidth:0}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{x:{display:false}, y:{grid:{color:'rgba(255,255,255,.04)'},
+        ticks:{color:'#4a6080',font:{size:9},callback:v=>v.toFixed(1)+'%'}}}}
+  });
+
+  // Monthly returns
+  const monthly = buildMonthly(r.dayRecords);
+  charts.monthly = new Chart(document.getElementById('monthly-ch'),{
+    type:'bar',
+    data:{labels:monthly.labels,
+      datasets:[{data:monthly.vals,
+        backgroundColor:monthly.vals.map(v=>v>=0?'rgba(0,245,196,.7)':'rgba(255,64,96,.7)'),
+        borderRadius:3, borderWidth:0}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#4a6080',font:{size:9}}, grid:{display:false}},
+        y:{grid:{color:'rgba(255,255,255,.04)'},
+          ticks:{color:'#4a6080',font:{size:9},callback:v=>v.toFixed(1)+'%'}}}}
+  });
+
+  // Frequency by ticker
+  const freq={};
+  sel.forEach(t=>{freq[t]=0;});
+  r.dayRecords.forEach(t=>{freq[t.buyTicker]=(freq[t.buyTicker]||0)+1;});
+  const fSorted=Object.entries(freq).sort((a,b)=>b[1]-a[1]);
+  charts.freq = new Chart(document.getElementById('freq-ch'),{
+    type:'bar',
+    data:{labels:fSorted.map(x=>x[0]),
+      datasets:[{data:fSorted.map(x=>x[1]),
+        backgroundColor:'rgba(77,166,255,.7)', borderRadius:3, borderWidth:0}]},
+    options:{responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#4a6080',font:{size:9}}},
+        y:{ticks:{color:'#8ba3c4',font:{size:9}}, grid:{display:false}}}}
+  });
+}
+
+function buildMonthly(trades){
+  if(!trades.length) return {labels:[],vals:[]};
+  const map={};
+  trades.forEach(t=>{
+    const m=t.date.slice(0,7);
+    if(!map[m]) map[m]={start:t.capBefore};
+    map[m].end=t.capAfter;
+  });
+  const keys=Object.keys(map).sort();
+  return {
+    labels: keys.map(k=>{const[y,mo]=k.split('-');return['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][+mo-1]+' '+y.slice(2);}),
+    vals:   keys.map(k=>(map[k].end-map[k].start)/map[k].start*100)
+  };
+}
+
+// ─── OPTIMIZER ───────────────────────────────────────────────────
+// Grid search TP and SL from 0.1% to 3.0% in 0.1% steps (30x30 = 900 combos)
+// Uses already-aligned price/high/low/open data — no new downloads needed
+// Optimizes for maximum total return over 52 days
+function runOptimizer(){
+  if(!optimizerData){
+    alert('Primero ejecuta el backtest para descargar los datos.');
+    return;
+  }
+  document.getElementById('opt-running').classList.remove('hidden');
+  document.getElementById('opt-results').classList.add('hidden');
+  document.getElementById('btn-opt').disabled = true;
+
+  // Run async so UI can update (spinner shows)
+  setTimeout(()=>{
+    const {prices, highs, lows, opens, volumes, intraday, dates, spyCloses, spyMA200} = optimizerData;
+    // Fix 3: optimizar sobre el período activo visible en el dashboard
+    const NDAYS = curPer;
+    const results_opt = [];
+
+// Grid search: TP 0.1%→5.0% (50 steps) × SL 0.1%→2.0% (20 steps) = 1000 combos
+    const tpSteps = [], slSteps = [];
+    for(let v=1; v<=50; v++) tpSteps.push(Math.round(v*0.1*1000)/1000); // 0.1 to 5.0
+    for(let v=1; v<=20; v++) slSteps.push(Math.round(v*0.1*1000)/1000); // 0.1 to 2.0
+
+    for(const tpV of tpSteps){
+      for(const slV of slSteps){
+        const r = runBacktest(prices, highs, lows, opens, volumes, intraday, dates, NDAYS, cap0, tpV/100, slV/100, spyCloses, spyMA200);
+        const nOps = r.wins + r.losses + r.neutrals;
+        results_opt.push({
+          tp: tpV, sl: slV,
+          ret: r.totalRet,
+          wr:  r.wr,
+          nOps,
+          dd:  r.maxDD,
+          cap: r.capital
+        });
+      }
+    }
+
+    // Sort by total return descending
+    results_opt.sort((a,b) => b.ret - a.ret);
+    const top10 = results_opt.slice(0, 10);
+
+    // Fiabilidad del período optimizado
+    const refResult = results[curPer];
+    const dI = refResult?.daysIntraday || 0;
+    const dO = refResult?.daysOHLC || 0;
+    const dT = dI + dO;
+    const pctR = dT > 0 ? Math.round(dI / dT * 100) : 0;
+    const fiabIcon  = pctR >= 80 ? '✅' : pctR >= 40 ? '⚠' : '✗';
+    const fiabCol   = pctR >= 80 ? 'var(--G)' : pctR >= 40 ? '#f5a623' : 'var(--R)';
+    const fiabMsg   = pctR >= 80 ? 'Alta fiabilidad' : pctR >= 40 ? 'Fiabilidad media — SL ajustados poco fiables' : 'Baja fiabilidad — resultado estimado';
+    const slWarn    = pctR < 80 ? ' · <span style="color:#f5a623">⚠ SL &lt; 0.5% especialmente poco fiable con OHLC</span>' : '';
+    document.getElementById('opt-info').innerHTML =
+      `TOP 10 COMBINACIONES — ${curPer} DÍAS &nbsp;
+       <span style="color:${fiabCol}">${fiabIcon} ${pctR}% días reales (${dI} intraday · ${dO} OHLC) — ${fiabMsg}${slWarn}</span>
+       &nbsp;<span style="color:var(--A)">⚠ Overfitting — mismos datos de entrenamiento</span>`;
+
+    // Render table
+    document.getElementById('opt-body').innerHTML = top10.map((r,i) => `
+      <tr>
+        <td style="color:var(--t3)">${i+1}</td>
+        <td style="color:var(--G);font-weight:600;font-family:var(--mono)">${r.tp.toFixed(1)}%</td>
+        <td style="color:var(--R);font-weight:600;font-family:var(--mono)">${r.sl.toFixed(1)}%</td>
+        <td class="pos" style="text-align:right;font-family:var(--mono)">${r.ret>=0?'+':''}${r.ret.toFixed(2)}%</td>
+        <td class="${r.wr>=.5?'pos':'neg'}" style="text-align:right;font-family:var(--mono)">${(r.wr*100).toFixed(1)}%</td>
+        <td style="text-align:right;color:var(--t2);font-family:var(--mono)">${r.nOps}</td>
+        <td class="neg" style="text-align:right;font-family:var(--mono)">-${r.dd.toFixed(2)}%</td>
+        <td style="text-align:right;color:var(--t1);font-family:var(--mono)">$${Math.round(r.cap).toLocaleString('en-US')}</td>
+        <td style="text-align:right">
+          <button class="btn b-g" style="padding:4px 10px;font-size:10px"
+            onclick="applyOptimal(${r.tp}, ${r.sl})">Aplicar</button>
+        </td>
+      </tr>`).join('');
+
+    document.getElementById('opt-running').classList.add('hidden');
+    document.getElementById('opt-results').classList.remove('hidden');
+    document.getElementById('btn-opt').disabled = false;
+  }, 30);
+}
+
+function applyOptimal(tpVal, slVal){
+  // Apply the selected TP/SL and re-run the full backtest
+  document.getElementById('p2-tp').value = tpVal.toFixed(1);
+  document.getElementById('p2-sl').value = slVal.toFixed(1);
+  document.getElementById('opt-applied').textContent =
+    `✓ Aplicado: TP ${tpVal.toFixed(1)}%  ·  SL ${slVal.toFixed(1)}% — re-ejecutando backtest...`;
+  document.getElementById('opt-applied').classList.remove('hidden');
+  // Small delay so user sees the message, then re-run
+  setTimeout(()=>{ startLoad(); }, 600);
+}
+
+async function downloadNow(){
+  try{
+    const r = await fetch(`${LOCAL}/db/download_now`);
+    const j = await r.json();
+    alert(j.msg || 'Descarga iniciada');
+  } catch(e){ alert('Error: servidor no disponible'); }
+}
+
+async function loadDBStatus(){
+  const el = document.getElementById('db-tickers');
+  const upEl = document.getElementById('db-last-update');
+  if(!el) return;
+  try{
+    const r = await fetch(`${LOCAL}/db/status`);
+    const j = await r.json();
+    if(!j.ok){ el.innerHTML='<span style="color:var(--t3)">Sin datos en DB</span>'; return; }
+    el.innerHTML = j.tickers.map(t=>{
+      const col = t.days>=90?'var(--G)': t.days>=30?'var(--A)':'var(--t3)';
+      return `<span style="padding:2px 8px;border-radius:4px;background:var(--bg3);border:1px solid var(--b1);color:${col}">${t.ticker} <b>${t.days}d</b></span>`;
+    }).join('');
+    upEl.textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-ES');
+  } catch(e){
+    el.innerHTML='<span style="color:var(--t3)">Servidor no disponible</span>';
+  }
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+function setDot(s){ document.getElementById('hdot').className='dot '+s; }
+function setHStat(s){ document.getElementById('hstat').textContent=s; }
+
+function changeParams(){
+  results = {}; optimizerData = null;
+  // DO NOT clear priceCache — reuse downloaded data, only re-run backtest
+  destroyCharts();
+  document.getElementById('p2-cap').value = cap0;
+  document.getElementById('p2-tp').value  = (tp*100).toFixed(1);
+  document.getElementById('p2-sl').value  = (sl*100).toFixed(1);
+  document.getElementById('btnrun').disabled = sel.length!==7;
+  gp(2);
+  setDot('idle');
+  setHStat('EDITANDO PARÁMETROS');
+}
+
+function resetAll(){
+  results = {}; optimizerData = null;
+  Object.keys(priceCache).forEach(k=>delete priceCache[k]);
+  sel.forEach(t=>document.getElementById('chip-'+t).classList.remove('on'));
+  sel=[]; updSel();
+  destroyCharts();
+  gp(1); setDot('idle'); setHStat('INICIO');
+}
+
+function resetAllWithCache(){
+  lsClear();
+  resetAll();
+  setHStat('CACHÉ BORRADA');
+}
+</script>
+</body>
+</html>

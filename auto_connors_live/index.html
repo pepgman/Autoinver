@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connors Live — RSI(2) ETF Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080a0e; --bg2:#0d1117; --bg3:#151b24; --bg4:#1a2332;
+  --border:#1c2736; --border2:#253345;
+  --text:#b8c8dc; --dim:#4a5e78; --bright:#e4eef8;
+  --green:#00e88a; --green-d:rgba(0,232,138,.1);
+  --red:#ff4060; --red-d:rgba(255,64,96,.1);
+  --amber:#f0a030; --amber-d:rgba(240,160,48,.1);
+  --blue:#3a9eff; --blue-d:rgba(58,158,255,.1);
+  --cyan:#00d4e8;
+  --mono:'JetBrains Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;min-height:100vh}
+
+/* TOPBAR */
+.top{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:48px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.logo{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--bright);letter-spacing:.1em;display:flex;align-items:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
+.dot.off{background:var(--red);box-shadow:0 0 8px var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.top-right{font-family:var(--mono);font-size:10px;color:var(--dim);display:flex;gap:16px;align-items:center}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);margin:1px}
+.grid>*{background:var(--bg)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+/* SECTIONS */
+.sec{padding:16px 20px}
+.sec-title{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.sec-title .badge{font-size:9px;padding:2px 8px;border-radius:3px;background:var(--bg3);color:var(--text)}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:0;margin-bottom:1px}
+.m-card{background:var(--bg2);padding:14px 16px}
+.m-label{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.m-val{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--bright)}
+.m-sub{font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:2px}
+.pos{color:var(--green)}.neg{color:var(--red)}.neu{color:var(--dim)}
+@media(max-width:700px){.metrics{grid-template-columns:repeat(2,1fr)}}
+
+/* POSITIONS */
+.pos-card{background:var(--bg3);border:1px solid var(--border);padding:12px 16px;margin-bottom:8px;border-left:3px solid var(--blue)}
+.pos-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-family:var(--mono);font-size:11px}
+.pos-key{color:var(--dim)}.pos-val{color:var(--bright)}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+.tbl th{text-align:left;padding:8px 10px;color:var(--dim);font-weight:500;font-size:9px;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--bg2)}
+.tbl td{padding:6px 10px;border-bottom:1px solid var(--border)}
+.tbl tr:hover td{background:var(--bg3)}
+.exit-rsi{color:var(--green)}.exit-max{color:var(--amber)}.exit-manual{color:var(--red)}
+
+/* SIGNAL CANDIDATES */
+.cand-item{display:flex;align-items:center;gap:8px;padding:4px 0;font-family:var(--mono);font-size:11px}
+.cand-ticker{min-width:40px;font-weight:600;color:var(--bright)}
+.cand-bar-wrap{flex:1;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.cand-bar{height:100%;border-radius:2px}
+.cand-rsi{min-width:50px;text-align:right}
+
+/* LOG */
+.log-entry{padding:3px 0;font-family:var(--mono);font-size:10px;display:flex;gap:8px;line-height:1.6}
+.log-time{color:var(--dim);min-width:130px}
+.log-lvl{min-width:55px;font-weight:600}
+.log-info{color:var(--blue)}.log-warn{color:var(--amber)}.log-err{color:var(--red)}.log-trade{color:var(--green)}
+.log-msg{color:var(--text);word-break:break-all}
+
+/* EQUITY */
+.equity-row{display:flex;justify-content:space-between;padding:3px 0;font-family:var(--mono);font-size:11px;border-bottom:1px solid var(--border)}
+
+.empty{text-align:center;padding:30px;color:var(--dim);font-family:var(--mono);font-size:11px}
+
+.full-width{grid-column:1/-1}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="logo"><div class="dot" id="conn-dot"></div>CONNORS LIVE <span style="color:var(--dim);font-weight:300">RSI(2)</span></div>
+  <div class="top-right">
+    <span id="top-capital"></span>
+    <span id="top-positions"></span>
+    <span id="top-time"></span>
+  </div>
+</div>
+
+<!-- METRICS -->
+<div class="metrics">
+  <div class="m-card">
+    <div class="m-label">Capital</div>
+    <div class="m-val" id="m-capital">—</div>
+    <div class="m-sub" id="m-capital-pct"></div>
+  </div>
+  <div class="m-card">
+    <div class="m-label">P&L Total</div>
+    <div class="m-val" id="m-pnl">—</div>
+    <div class="m-sub" id="m-pnl-pct"></div>
+  </div>
+  <div class="m-card">
+    <div class="m-label">Win Rate</div>
+    <div class="m-val" id="m-winrate">—</div>
+    <div class="m-sub" id="m-trades"></div>
+  </div>
+  <div class="m-card">
+    <div class="m-label">Posiciones</div>
+    <div class="m-val" id="m-pos">—</div>
+    <div class="m-sub" id="m-pos-sub"></div>
+  </div>
+</div>
+
+<!-- GRID -->
+<div class="grid">
+
+  <!-- POSICIONES ABIERTAS -->
+  <div class="sec">
+    <div class="sec-title">Posiciones Abiertas</div>
+    <div id="positions-container"><div class="empty">Sin posiciones abiertas</div></div>
+  </div>
+
+  <!-- SEÑALES DEL DÍA -->
+  <div class="sec">
+    <div class="sec-title">Última Señal <span class="badge" id="signal-date">—</span></div>
+    <div id="signal-container"><div class="empty">Sin señales</div></div>
+  </div>
+
+  <!-- HISTORIAL DE TRADES -->
+  <div class="sec full-width">
+    <div class="sec-title">Historial de Trades <span class="badge" id="trade-count">0</span></div>
+    <div id="trades-container"><div class="empty">Sin operaciones</div></div>
+  </div>
+
+  <!-- EQUITY CURVE -->
+  <div class="sec">
+    <div class="sec-title">Equity Curve</div>
+    <div id="equity-container"><div class="empty">Sin datos</div></div>
+  </div>
+
+  <!-- EVENT LOG -->
+  <div class="sec">
+    <div class="sec-title">Log de Eventos <span class="badge" id="log-count">0</span></div>
+    <div id="events-container" style="max-height:300px;overflow-y:auto"><div class="empty">Sin eventos</div></div>
+  </div>
+
+</div>
+
+<script>
+const API = window.location.origin;
+const fmt$ = v => v == null ? '—' : `$${Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const fmtPct = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(2)}%`;
+const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu';
+
+async function fetchJ(url) {
+  try { const r = await fetch(url); return r.ok ? await r.json() : null; }
+  catch { return null; }
+}
+
+// ── STATUS ──
+async function updateStatus() {
+  const d = await fetchJ(`${API}/api/status`);
+  if (!d) return;
+  const dot = document.getElementById('conn-dot');
+  dot.className = d.tws_connected ? 'dot' : 'dot off';
+  document.getElementById('top-capital').textContent = fmt$(d.capital);
+  document.getElementById('top-positions').textContent = `${d.open_positions}/${d.max_positions} pos`;
+  document.getElementById('m-capital').textContent = fmt$(d.capital);
+  document.getElementById('m-capital').className = `m-val ${cls(d.pnl_total)}`;
+  document.getElementById('m-capital-pct').textContent = `inicial ${fmt$(d.initial_capital)}`;
+  document.getElementById('m-pnl').textContent = fmt$(d.pnl_total);
+  document.getElementById('m-pnl').className = `m-val ${cls(d.pnl_total)}`;
+  document.getElementById('m-pnl-pct').textContent = fmtPct(d.pnl_pct);
+  document.getElementById('m-pos').textContent = `${d.open_positions}`;
+  document.getElementById('m-pos-sub').textContent = `máx ${d.max_positions}`;
+}
+
+// ── STATS ──
+async function updateStats() {
+  const d = await fetchJ(`${API}/api/trades/stats`);
+  if (!d) return;
+  document.getElementById('m-winrate').textContent = `${d.win_rate||0}%`;
+  document.getElementById('m-trades').textContent = `${d.total_trades||0} trades`;
+}
+
+// ── POSITIONS ──
+async function updatePositions() {
+  const d = await fetchJ(`${API}/api/positions`);
+  const c = document.getElementById('positions-container');
+  if (!d || d.count === 0) { c.innerHTML = '<div class="empty">Sin posiciones abiertas</div>'; return; }
+  c.innerHTML = d.positions.map(t => `
+    <div class="pos-card">
+      <div class="pos-row"><span class="pos-key">Ticker</span><span class="pos-val" style="font-size:14px;font-weight:700">${t.ticker}</span></div>
+      <div class="pos-row"><span class="pos-key">Entrada</span><span class="pos-val">${fmt$(t.entry_price)} × ${t.shares}</span></div>
+      <div class="pos-row"><span class="pos-key">Asignado</span><span class="pos-val">${fmt$(t.allocated)}</span></div>
+      <div class="pos-row"><span class="pos-key">Desde</span><span class="pos-val">${t.date_entry}</span></div>
+    </div>
+  `).join('');
+}
+
+// ── SIGNALS ──
+async function updateSignals() {
+  const d = await fetchJ(`${API}/api/signals?n=5`);
+  const c = document.getElementById('signal-container');
+  if (!d || d.length === 0) { c.innerHTML = '<div class="empty">Sin señales</div>'; return; }
+
+  const latest = d[0];
+  document.getElementById('signal-date').textContent = latest.date || '—';
+
+  let candidates = [];
+  try { candidates = JSON.parse(latest.candidates || '[]'); } catch {}
+
+  if (candidates.length === 0 && latest.action === 'NONE') {
+    c.innerHTML = `<div class="empty" style="padding:12px">Sin candidatos — ${latest.action}</div>`;
+    return;
+  }
+
+  const action = latest.action || 'NONE';
+  const selected = (latest.selected || '').split(',').filter(Boolean);
+  const actionColor = action === 'ENTRY' ? 'var(--green)' : action === 'EXIT' ? 'var(--amber)' : 'var(--dim)';
+
+  let html = `<div style="font-family:var(--mono);font-size:10px;margin-bottom:10px">
+    <span style="color:${actionColor};font-weight:600">${action}</span>
+    ${selected.length ? ` → ${selected.join(', ')}` : ''}
+  </div>`;
+
+  if (candidates.length > 0) {
+    const maxRsi = Math.max(...candidates.map(c => c.rsi || 10), 10);
+    html += candidates.map(c => {
+      const isSel = selected.includes(c.ticker);
+      const barPct = Math.min((c.rsi || 0) / maxRsi * 100, 100);
+      const barColor = (c.rsi || 0) < 10 ? 'var(--green)' : (c.rsi || 0) > 70 ? 'var(--red)' : 'var(--blue)';
+      return `<div class="cand-item" style="${isSel ? 'background:var(--bg3);padding:4px 6px;border-radius:3px' : ''}">
+        <span class="cand-ticker">${c.ticker || ''}${isSel ? ' ◂' : ''}</span>
+        <div class="cand-bar-wrap"><div class="cand-bar" style="width:${barPct}%;background:${barColor}"></div></div>
+        <span class="cand-rsi" style="color:${barColor}">${c.rsi != null ? c.rsi.toFixed(1) : (c.reason || '')}</span>
+      </div>`;
+    }).join('');
+  }
+
+  c.innerHTML = html;
+}
+
+// ── TRADES ──
+async function updateTrades() {
+  const d = await fetchJ(`${API}/api/trades?n=30`);
+  const c = document.getElementById('trades-container');
+  if (!d || d.length === 0) { c.innerHTML = '<div class="empty">Sin operaciones</div>'; return; }
+  document.getElementById('trade-count').textContent = `${d.length}`;
+  const exitCls = r => r === 'RSI_EXIT' ? 'exit-rsi' : r === 'MAX_DAYS' ? 'exit-max' : 'exit-manual';
+  c.innerHTML = `<table class="tbl"><thead><tr>
+    <th>Fecha</th><th>Ticker</th><th>Entrada</th><th>Salida</th><th>Razón</th><th>Días</th><th>P&L $</th><th>P&L %</th>
+  </tr></thead><tbody>${d.filter(t=>t.status==='CLOSED').map(t => `<tr>
+    <td>${t.date_entry}</td>
+    <td style="font-weight:600;color:var(--bright)">${t.ticker}</td>
+    <td>${fmt$(t.entry_price)}</td>
+    <td>${fmt$(t.exit_price)}</td>
+    <td class="${exitCls(t.exit_reason)}">${t.exit_reason||'—'}</td>
+    <td>${t.days_held||'—'}</td>
+    <td class="${cls(t.pnl_gross)}">${fmt$(t.pnl_gross)}</td>
+    <td class="${cls(t.pnl_pct)}">${fmtPct(t.pnl_pct)}</td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+// ── EQUITY ──
+async function updateEquity() {
+  const d = await fetchJ(`${API}/api/capital`);
+  const c = document.getElementById('equity-container');
+  if (!d || !d.history || d.history.length === 0) { c.innerHTML = '<div class="empty">Sin datos</div>'; return; }
+  c.innerHTML = d.history.map(h => `
+    <div class="equity-row">
+      <span style="color:var(--dim)">${h.date}</span>
+      <span style="color:var(--bright)">${fmt$(h.capital)}</span>
+      <span class="${cls(h.pnl)}">${h.pnl ? fmt$(h.pnl) : h.event}</span>
+    </div>
+  `).join('');
+}
+
+// ── EVENTS ──
+async function updateEvents() {
+  const d = await fetchJ(`${API}/api/events?n=40`);
+  const c = document.getElementById('events-container');
+  if (!d || d.length === 0) { c.innerHTML = '<div class="empty">Sin eventos</div>'; return; }
+  document.getElementById('log-count').textContent = `${d.length}`;
+  const lc = l => l==='TRADE'?'log-trade':l==='WARNING'?'log-warn':l==='ERROR'?'log-err':'log-info';
+  c.innerHTML = d.map(e => `<div class="log-entry">
+    <span class="log-time">${(e.created_at||'').substring(0,19)}</span>
+    <span class="log-lvl ${lc(e.level)}">${e.level}</span>
+    <span class="log-msg">${e.event}${e.details?' — '+e.details:''}</span>
+  </div>`).join('');
+}
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  const et = now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  document.getElementById('top-time').textContent = `${et} ET`;
+}
+
+// ── REFRESH ALL ──
+async function refreshAll() {
+  await Promise.all([updateStatus(),updateStats(),updatePositions(),updateSignals(),updateTrades(),updateEquity(),updateEvents()]);
+}
+
+updateClock();
+refreshAll();
+setInterval(refreshAll, 30000);
+setInterval(updateClock, 1000);
+setInterval(updatePositions, 10000);
+</script>
+</body>
+</html>

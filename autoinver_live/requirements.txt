@@ -1,0 +1,21 @@
+# AutoInver Live — dependencias Python
+# Instalar con: pip install -r requirements.txt
+
+# IB API (instalar desde Interactive Brokers, no pip)
+# ibapi — https://interactivebrokers.github.io/tws-api/
+
+# Web framework
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# Scheduler
+APScheduler>=3.10.0
+
+# Timezone
+pytz>=2024.1
+
+# Datos y cálculo
+numpy>=1.26.0
+
+# Opcional: para ejecutar tests de señal sin TWS
+# yfinance>=0.2.36
